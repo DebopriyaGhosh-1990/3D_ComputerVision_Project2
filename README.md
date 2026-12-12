@@ -3,9 +3,11 @@
 **Canonical 3D Gaussian Splatting → explicit SMPL rig → animation with unseen motions**, built on
 [GauHuman](https://github.com/skhu101/GauHuman) (Hu et al., CVPR 2024) and evaluated on 4 ZJU-MoCap subjects.
 
-| Task 1: Canonical model (360°) | Task 2: Elbow-twist stress test | Task 3: Unseen AMASS motion |
+| Task 1: Canonical model (360°) | Task 2: Elbow-twist stress test<br><sub>left: LBS · right: DQS</sub> | Task 3: Unseen AMASS motion |
 |:---:|:---:|:---:|
 | ![turntable](assets/task1_turntable.gif) | ![elbow twist](assets/task2_elbow_twist.gif) | ![walk](assets/task3_walk.gif) |
+
+<sub>All three previews: ZJU-MoCap subject <code>my_377</code>. Task 3 clip: AMASS/ACCAD "walk &amp; turn around", camera 4.</sub>
 
 ---
 
