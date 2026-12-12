@@ -1,0 +1,77 @@
+Setting up [LPIPS] perceptual loss: trunk [vgg], v[0.1], spatial [off]
+Loading model from: /home/debopriya/miniconda3/envs/gauhuman/lib/python3.8/site-packages/lpips/weights/v0.1/vgg.pth
+Optimizing 
+Output folder: ./output/zju_mocap_refine/my_387_100_pose_correction_lbs_offset_split_clone_merge_prune [12/12 00:41:39]
+Found annots.json file, assuming ZJU_MoCap_refine data set! [12/12 00:41:39]
+Reading Training Transforms [12/12 00:41:39]
+Reading Test Transforms [12/12 00:41:45]
+Generating random point cloud (6890)... [12/12 00:42:07]
+Loading Training Cameras [12/12 00:42:07]
+Loading Test Cameras [12/12 00:42:08]
+Number of points at initialisation :  6890 [12/12 00:42:22]
+[Elapsed time]:  52.72298502922058 [12/12 00:43:16]
+
+[ITER 200] Evaluating test #374: L1 0.0078145912238322 PSNR 27.648604122712648 SSIM 0.9506430456982576 LPIPS 0.05921156748252756 [12/12 00:44:18]
+
+[ITER 200] Evaluating train #100: L1 0.0068536820868030195 PSNR 28.511973171234132 SSIM 0.956430920958519 LPIPS 0.054455599859356885 [12/12 00:44:21]
+
+[ITER 200] Saving Checkpoint [12/12 00:44:21]
+[Elapsed time]:  60.09173846244812 [12/12 00:44:28]
+
+[ITER 400] Evaluating test #374: L1 0.007411332910551744 PSNR 27.95656691260516 SSIM 0.9524697830332791 LPIPS 0.05531483938429445 [12/12 00:45:36]
+
+[ITER 400] Evaluating train #100: L1 0.006019697887822986 PSNR 29.39329381942749 SSIM 0.9601117306947708 LPIPS 0.04906817439943552 [12/12 00:45:53]
+
+[ITER 400] Saving Checkpoint [12/12 00:45:53]
+[kl clone]:  10 [12/12 00:46:12]
+[kl split]:  469 [12/12 00:46:12]
+[kl merge]:  57 [12/12 00:46:12]
+total points num:  7322 prune num:  1294 [12/12 00:46:12]
+[Elapsed time]:  102.31112718582153 [12/12 00:46:35]
+
+[ITER 600] Evaluating test #374: L1 0.006973814560389295 PSNR 28.335195082394197 SSIM 0.954161128577064 LPIPS 0.05132487784812157 [12/12 00:47:36]
+
+[ITER 600] Evaluating train #100: L1 0.005390125829726458 PSNR 30.176637210845946 SSIM 0.963196057677269 LPIPS 0.044406048357486724 [12/12 00:47:53]
+[kl clone]:  43 [12/12 00:47:53]
+[kl split]:  678 [12/12 00:47:53]
+[kl merge]:  14 [12/12 00:47:53]
+total points num:  6735 prune num:  195 [12/12 00:47:53]
+
+[ITER 600] Saving Checkpoint [12/12 00:47:53]
+[kl clone]:  118 [12/12 00:48:12]
+[kl split]:  858 [12/12 00:48:12]
+[kl merge]:  7 [12/12 00:48:12]
+total points num:  7511 prune num:  195 [12/12 00:48:12]
+[Elapsed time]:  136.74784183502197 [12/12 00:48:28]
+
+[ITER 800] Evaluating test #374: L1 0.006728773437350749 PSNR 28.276797100821916 SSIM 0.9558422262655859 LPIPS 0.04644797898749298 [12/12 00:49:34]
+
+[ITER 800] Evaluating train #100: L1 0.004908776057418436 PSNR 30.535369625091555 SSIM 0.9661756211519241 LPIPS 0.03833489688113332 [12/12 00:49:52]
+[kl clone]:  287 [12/12 00:49:52]
+[kl split]:  1051 [12/12 00:49:52]
+[kl merge]:  13 [12/12 00:49:52]
+total points num:  8649 prune num:  174 [12/12 00:49:52]
+
+[ITER 800] Saving Checkpoint [12/12 00:49:52]
+[kl clone]:  561 [12/12 00:50:05]
+[kl split]:  1134 [12/12 00:50:05]
+[kl merge]:  16 [12/12 00:50:05]
+total points num:  10160 prune num:  182 [12/12 00:50:05]
+[Elapsed time]:  172.6312153339386 [12/12 00:50:28]
+
+[ITER 1000] Evaluating test #374: L1 0.006656872087412259 PSNR 28.240902181615166 SSIM 0.9561349905748417 LPIPS 0.04150130514075412 [12/12 00:51:30]
+
+[ITER 1000] Evaluating train #100: L1 0.004603129052557052 PSNR 30.834204998016357 SSIM 0.968739522099495 LPIPS 0.03192588405683637 [12/12 00:51:45]
+
+[ITER 1000] Saving Checkpoint [12/12 00:51:46]
+[Elapsed time]:  207.51067304611206 [12/12 00:52:21]
+
+[ITER 1200] Evaluating test #374: L1 0.006670404637710535 PSNR 28.17197730834471 SSIM 0.9564077895592877 LPIPS 0.03924942138121727 [12/12 00:53:17]
+
+[ITER 1200] Evaluating train #100: L1 0.004397747996263206 PSNR 31.079702892303466 SSIM 0.9702120620012283 LPIPS 0.02871834868565202 [12/12 00:53:36]
+
+[ITER 1200] Saving Gaussians [12/12 00:53:36]
+
+[ITER 1200] Saving Checkpoint [12/12 00:53:36]
+
+Training complete. [12/12 00:53:36]

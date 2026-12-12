@@ -1,0 +1,36 @@
+nohup: ignoring input
+
+==============================================================================
+STEP stress: Rigging stress test on my_392: twist and bend, LBS vs DQS
+==============================================================================
+Loading trained model at iteration 1200
+Found annots.json file, assuming ZJU_MoCap_refine data set!
+Reading Training Transforms
+Reading Test Transforms
+Loading Training Cameras
+Loading Test Cameras
+
+--- stress.elbow_twist: joint L_elbow, twist, 0..180 deg, 245 Gaussians in the joint zone
+   LBS at 180 deg                       volume x0.258  radius x0.552  drift 34.9%
+   DQS at 180 deg                       volume x1.000  radius x1.273  drift 52.4%
+
+--- stress.elbow_bend: joint L_elbow, bend, 0..150 deg, 245 Gaussians in the joint zone
+   LBS at 150 deg                       volume x0.307  drift 29.3%
+   DQS at 150 deg                       volume x1.000  drift 27.7%
+
+--- stress.knee_bend: joint L_knee, knee, 0..150 deg, 368 Gaussians in the joint zone
+   LBS at 150 deg                       volume x0.326  drift 39.5%
+   DQS at 150 deg                       volume x1.000  drift 60.1%
+
+--- stress.render Close-up renders of the elbow twist (front camera)
+   close-up box (top, left, bottom, right) px (109, 251, 197, 416)
+   arm Gaussians outside the camera image 0.0%
+   saved                                fig_stress_curves.png, fig_stress_twist_renders.png, stress_elbow_twist.gif, stress_metrics.csv
+
+--- stress.checks
+   [PASS] DQS keeps Gaussian volume under twist (within 2%)  (DQS x1.000)
+   [PASS] LBS loses volume under twist (candy-wrapper reproduced; informational)  (LBS x0.258)
+   [PASS] DQS keeps the limb radius better than LBS under twist (informational)  (DQS x1.273 vs LBS x0.552)
+   saved                                /home/debopriya/3D_ComputerVision_Project2/results/task2/my_392/stress.json
+
+STEP stress PASSED - go to --step compare.

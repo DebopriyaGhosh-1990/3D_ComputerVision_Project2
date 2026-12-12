@@ -1,0 +1,49 @@
+nohup: ignoring input
+
+==============================================================================
+STEP heldout: Held-out poses (ground truth) and held-out views of my_386, every variant
+==============================================================================
+Loading trained model at iteration 1200
+Found annots.json file, assuming ZJU_MoCap_refine data set!
+Reading Training Transforms
+Reading Test Transforms
+Loading Training Cameras
+Loading Test Cameras
+
+--- heldout.1 Our camera loader vs GauHuman's (frame 0, first test camera)
+   max difference image / box mask / mask 0.0e+00 / 0.0e+00 / 0.0e+00
+   max difference projection / SMPL pose 0.0e+00 / 0.0e+00
+   [PASS] same camera, image, masks and SMPL as GauHuman's loader
+
+--- heldout.2 Held-out poses: frames [500, 530, 560, 590, 620] x 23 cameras
+   images evaluated                     115 per variant
+
+--- heldout.3 Held-out views, seen poses (Task 1 split, 374 images)
+   step time / peak GPU memory (PyTorch) 5.5 min / 0.98 GB
+
+--- heldout.4 Results (means)
+   variant             held-out views    held-out poses (22 cams)   poses, train cam  mask IoU
+   gauhuman       33.75 0.9692 0.0287      33.05 0.9666 0.0306      33.41   0.8947
+   lbs_nopc       33.57 0.9682 0.0293      33.04 0.9660 0.0313      33.35   0.8941
+   lbs_smooth     33.74 0.9692 0.0289      33.04 0.9666 0.0307      33.40   0.8947
+   dqs            33.67 0.9689 0.0291      32.96 0.9663 0.0309      33.48   0.8936
+   dqs_c          33.67 0.9689 0.0291      32.97 0.9664 0.0309      33.48   0.8937
+   ours           33.66 0.9688 0.0292      32.96 0.9663 0.0310      33.47   0.8937
+   [PASS] baseline on held-out views = Task 2 verify (|dPSNR| < 0.05 dB)  (33.747 vs 33.747)
+   [PASS] ours keeps held-out-pose quality (dPSNR > -0.3 dB; informational)  (dPSNR -0.088 dB)
+   [PASS] all metrics finite
+
+--- heldout.5 Figures and files
+   saved                                /home/debopriya/3D_ComputerVision_Project2/results/task3/my_386/heldout_per_view.csv
+   saved                                fig_heldout_metrics.png, fig_heldout_views.png
+   saved                                /home/debopriya/3D_ComputerVision_Project2/results/task3/my_386/heldout.json
+/home/debopriya/miniconda3/envs/gauhuman/lib/python3.8/site-packages/torchvision/models/_utils.py:208: UserWarning: The parameter 'pretrained' is deprecated since 0.13 and may be removed in the future, please use 'weights' instead.
+  warnings.warn(
+/home/debopriya/miniconda3/envs/gauhuman/lib/python3.8/site-packages/torchvision/models/_utils.py:223: UserWarning: Arguments other than a weight enum or `None` for 'weights' are deprecated since 0.13 and may be removed in the future. The current behavior is equivalent to passing `weights=VGG16_Weights.IMAGENET1K_V1`. You can also use `weights=VGG16_Weights.DEFAULT` to get the most up-to-date weights.
+  warnings.warn(msg)
+task3_animation.py:246: DeprecationWarning: Starting with ImageIO v3 the behavior of this function will switch to that of iio.v3.imread. To keep the current behavior (and make this warning disappear) use `import imageio.v2 as imageio` or call `imageio.v2.imread` directly.
+  image = np.array(dr.imageio.imread(image_path).astype(np.float32) / 255.)
+task3_animation.py:247: DeprecationWarning: Starting with ImageIO v3 the behavior of this function will switch to that of iio.v3.imread. To keep the current behavior (and make this warning disappear) use `import imageio.v2 as imageio` or call `imageio.v2.imread` directly.
+  msk = dr.imageio.imread(image_path.replace("images", "mask").replace("jpg", "png"))
+
+STEP heldout PASSED - go to --step animate.

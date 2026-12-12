@@ -1,0 +1,185 @@
+{
+  "subject": "my_387",
+  "iterations": 1200,
+  "gpu": "NVIDIA RTX 6000 Ada Generation",
+  "wall_time_s": 718.8812913894653,
+  "eval_iterations": [
+    200,
+    400,
+    600,
+    800,
+    1000,
+    1200
+  ],
+  "train_compute_time_s": 207.51067304611206,
+  "gpu_hours": 0.19968924760818482,
+  "peak_vram_allocated_GB": 1.006456832,
+  "peak_vram_reserved_GB": 2.082471936,
+  "peak_vram_process_GB": 2.15,
+  "gpu_total_used_all_users_GB": 45.573,
+  "num_gaussians": 9978,
+  "under_200k": true,
+  "metrics_at_last_iter": {
+    "test": {
+      "iteration": 1200,
+      "num_images": 374,
+      "l1": 0.006670404637710535,
+      "psnr": 28.17197730834471,
+      "ssim": 0.9564077895592877,
+      "lpips": 0.03924942138121727
+    },
+    "train": {
+      "iteration": 1200,
+      "num_images": 100,
+      "l1": 0.004397747996263206,
+      "psnr": 31.079702892303466,
+      "ssim": 0.9702120620012283,
+      "lpips": 0.02871834868565202
+    }
+  },
+  "training_curves": {
+    "num_gaussians_curve": [
+      [
+        0,
+        6890
+      ],
+      [
+        500,
+        6028
+      ],
+      [
+        600,
+        6540
+      ],
+      [
+        700,
+        7316
+      ],
+      [
+        800,
+        8475
+      ],
+      [
+        900,
+        9978
+      ],
+      [
+        1200,
+        9978
+      ]
+    ],
+    "eval_history": [
+      {
+        "split": "test",
+        "iteration": 200,
+        "num_images": 374,
+        "l1": 0.0078145912238322,
+        "psnr": 27.648604122712648,
+        "ssim": 0.9506430456982576,
+        "lpips": 0.05921156748252756
+      },
+      {
+        "split": "train",
+        "iteration": 200,
+        "num_images": 100,
+        "l1": 0.0068536820868030195,
+        "psnr": 28.511973171234132,
+        "ssim": 0.956430920958519,
+        "lpips": 0.054455599859356885
+      },
+      {
+        "split": "test",
+        "iteration": 400,
+        "num_images": 374,
+        "l1": 0.007411332910551744,
+        "psnr": 27.95656691260516,
+        "ssim": 0.9524697830332791,
+        "lpips": 0.05531483938429445
+      },
+      {
+        "split": "train",
+        "iteration": 400,
+        "num_images": 100,
+        "l1": 0.006019697887822986,
+        "psnr": 29.39329381942749,
+        "ssim": 0.9601117306947708,
+        "lpips": 0.04906817439943552
+      },
+      {
+        "split": "test",
+        "iteration": 600,
+        "num_images": 374,
+        "l1": 0.006973814560389295,
+        "psnr": 28.335195082394197,
+        "ssim": 0.954161128577064,
+        "lpips": 0.05132487784812157
+      },
+      {
+        "split": "train",
+        "iteration": 600,
+        "num_images": 100,
+        "l1": 0.005390125829726458,
+        "psnr": 30.176637210845946,
+        "ssim": 0.963196057677269,
+        "lpips": 0.044406048357486724
+      },
+      {
+        "split": "test",
+        "iteration": 800,
+        "num_images": 374,
+        "l1": 0.006728773437350749,
+        "psnr": 28.276797100821916,
+        "ssim": 0.9558422262655859,
+        "lpips": 0.04644797898749298
+      },
+      {
+        "split": "train",
+        "iteration": 800,
+        "num_images": 100,
+        "l1": 0.004908776057418436,
+        "psnr": 30.535369625091555,
+        "ssim": 0.9661756211519241,
+        "lpips": 0.03833489688113332
+      },
+      {
+        "split": "test",
+        "iteration": 1000,
+        "num_images": 374,
+        "l1": 0.006656872087412259,
+        "psnr": 28.240902181615166,
+        "ssim": 0.9561349905748417,
+        "lpips": 0.04150130514075412
+      },
+      {
+        "split": "train",
+        "iteration": 1000,
+        "num_images": 100,
+        "l1": 0.004603129052557052,
+        "psnr": 30.834204998016357,
+        "ssim": 0.968739522099495,
+        "lpips": 0.03192588405683637
+      },
+      {
+        "split": "test",
+        "iteration": 1200,
+        "num_images": 374,
+        "l1": 0.006670404637710535,
+        "psnr": 28.17197730834471,
+        "ssim": 0.9564077895592877,
+        "lpips": 0.03924942138121727
+      },
+      {
+        "split": "train",
+        "iteration": 1200,
+        "num_images": 100,
+        "l1": 0.004397747996263206,
+        "psnr": 31.079702892303466,
+        "ssim": 0.9702120620012283,
+        "lpips": 0.02871834868565202
+      }
+    ],
+    "loss_points": 1200
+  },
+  "command": "python train.py -s data/zju_mocap_refine/my_387 --eval --exp_name zju_mocap_refine/my_387_100_pose_correction_lbs_offset_split_clone_merge_prune --motion_offset_flag --smpl_type smpl --actor_gender neutral --iterations 1200 --test_iterations 200 400 600 800 1000 1200 --save_iterations 1200",
+  "torch": "2.0.0+cu118"
+}

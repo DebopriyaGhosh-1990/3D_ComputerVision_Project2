@@ -1,0 +1,84 @@
+nohup: ignoring input
+
+==============================================================================
+STEP animate: Drive my_386 with AMASS motions, every variant (no ground truth)
+==============================================================================
+   [PASS] AMASS clips prepared (--step motions)
+Loading trained model at iteration 1200
+Found annots.json file, assuming ZJU_MoCap_refine data set!
+Reading Training Transforms
+Reading Test Transforms
+Loading Training Cameras
+Loading Test Cameras
+
+--- animate.1 Inputs
+   clips                                amass_Male2Walking_c3d_B15_-__Walk_turn_around_poses (120 frames), amass_Male2MartialArtsKicks_c3d_G3_-_front_kick_poses (70 frames), amass_Female1Gestures_c3d_D1_-_Urban_1_poses (120 frames)
+   variants                             gauhuman, lbs_nopc, lbs_smooth, dqs, dqs_c, ours
+   cameras (index in ZJU)               [4, 12, 20] (camera 4 = the training camera)
+   neighbour graph for drift            132,960 edges (K = 10 canonical neighbours)
+   Gaussians in joint zones             6,310 of 13,296
+   silhouette tolerance                 10 px
+
+--- animate.2 Reference: the same measures on the 100 TRAINING poses (what the model is used to)
+   gauhuman                             drift 13.13%  torn edges 4.402%  volume loss 5.34%
+   lbs_nopc                             drift 13.19%  torn edges 4.545%  volume loss 5.36%
+   lbs_smooth                           drift 12.57%  torn edges 3.614%  volume loss 5.44%
+   dqs                                  drift 13.55%  torn edges 4.915%  volume loss 0.00%
+   dqs_c                                drift 13.51%  torn edges 4.947%  volume loss 0.00%
+   ours                                 drift 13.00%  torn edges 4.132%  volume loss 0.00%
+
+--- animate.3 amass_Male2Walking_c3d_B15_-__Walk_turn_around_poses: 120 frames
+   gauhuman                             drift 13.50% (p95 49.3%)  torn 4.560%  volume loss 3.23%  holes 3.3%  floaters 0.01%
+   lbs_nopc                             drift 13.50% (p95 49.6%)  torn 4.628%  volume loss 3.22%  holes 2.7%  floaters 0.00%
+   lbs_smooth                           drift 12.81% (p95 45.0%)  torn 3.678%  volume loss 3.40%  holes 3.3%  floaters 0.01%
+   dqs                                  drift 13.80% (p95 50.4%)  torn 4.811%  volume loss 0.00%  holes 3.0%  floaters 0.01%
+   dqs_c                                drift 13.77% (p95 50.5%)  torn 4.820%  volume loss 0.00%  holes 3.1%  floaters 0.01%
+   ours                                 drift 13.12% (p95 46.5%)  torn 3.996%  volume loss 0.00%  holes 3.1%  floaters 0.01%
+   saved                                animate_amass_Male2Walking_c3d_B15_-__Walk_turn_around_poses.gif (camera 4, baseline | ours)
+
+--- animate.4 amass_Male2MartialArtsKicks_c3d_G3_-_front_kick_poses: 70 frames
+   gauhuman                             drift 13.76% (p95 49.0%)  torn 4.419%  volume loss 5.82%  holes 4.2%  floaters 0.00%
+   lbs_nopc                             drift 13.72% (p95 49.4%)  torn 4.506%  volume loss 5.70%  holes 3.6%  floaters 0.00%
+   lbs_smooth                           drift 13.16% (p95 45.0%)  torn 3.547%  volume loss 5.89%  holes 4.2%  floaters 0.00%
+   dqs                                  drift 14.44% (p95 52.5%)  torn 5.164%  volume loss 0.00%  holes 3.7%  floaters 0.02%
+   dqs_c                                drift 14.42% (p95 52.6%)  torn 5.174%  volume loss 0.00%  holes 3.8%  floaters 0.02%
+   ours                                 drift 13.85% (p95 48.2%)  torn 4.316%  volume loss 0.00%  holes 3.8%  floaters 0.02%
+   saved                                animate_amass_Male2MartialArtsKicks_c3d_G3_-_front_kick_poses.gif (camera 4, baseline | ours)
+
+--- animate.5 amass_Female1Gestures_c3d_D1_-_Urban_1_poses: 120 frames
+   gauhuman                             drift 13.15% (p95 48.1%)  torn 4.369%  volume loss 3.55%  holes 3.4%  floaters 0.00%
+   lbs_nopc                             drift 13.15% (p95 48.4%)  torn 4.444%  volume loss 3.52%  holes 3.0%  floaters 0.00%
+   lbs_smooth                           drift 12.59% (p95 44.6%)  torn 3.612%  volume loss 3.68%  holes 3.4%  floaters 0.00%
+   dqs                                  drift 13.43% (p95 49.4%)  torn 4.652%  volume loss 0.00%  holes 3.1%  floaters 0.00%
+   dqs_c                                drift 13.39% (p95 49.5%)  torn 4.678%  volume loss 0.00%  holes 3.2%  floaters 0.00%
+   ours                                 drift 12.88% (p95 46.0%)  torn 3.927%  volume loss 0.00%  holes 3.2%  floaters 0.00%
+   saved                                animate_amass_Female1Gestures_c3d_D1_-_Urban_1_poses.gif (camera 4, baseline | ours)
+   step time / peak GPU memory (PyTorch) 4.2 min / 0.93 GB
+
+--- animate.9 Overall results and checks
+   variant       drift joint-zone     torn  vol.loss   holes  floaters    FPS
+   gauhuman     13.42%     16.55%   4.454%     3.94%    3.5%     0.00%     16
+   lbs_nopc     13.41%     16.48%   4.529%     3.90%    3.0%     0.00%     16
+   lbs_smooth   12.80%     15.28%   3.623%     4.07%    3.5%     0.00%     16
+   dqs          13.80%     17.16%   4.829%     0.00%    3.2%     0.01%     14
+   dqs_c        13.77%     17.02%   4.845%     0.00%    3.3%     0.01%     14
+   ours         13.19%     15.93%   4.042%     0.00%    3.3%     0.01%     14
+   FPS                                  pose + render, 512x512, median over frames (shared GPU: indicative)
+   [PASS] all measures finite
+   dqs (LBS inverse): mean |det|        1.009 .. 1.009 (not exactly 1: its rest pose was made with LBS)
+   [PASS] dqs_c: consistent DQS keeps every Gaussian's volume (mean |det| = 1 within 1e-3)
+   [PASS] ours: consistent DQS keeps every Gaussian's volume (mean |det| = 1 within 1e-3)
+   [PASS] ours: less neighbour drift than the baseline (informational)  (13.19% vs 13.42%)
+   [PASS] ours: fewer torn edges than the baseline (informational)  (4.042% vs 4.454%)
+   [PASS] ours: no more holes than the baseline (informational)  (3.3% vs 3.5%)
+
+--- animate.10 Figures and files
+   saved                                /home/debopriya/3D_ComputerVision_Project2/results/task3/my_386/animate_per_frame.csv
+   saved                                fig_animate_curves.png, fig_animate_frames.png, fig_animate_bars.png
+   saved                                /home/debopriya/3D_ComputerVision_Project2/results/task3/my_386/animate.json
+task3_animation.py:246: DeprecationWarning: Starting with ImageIO v3 the behavior of this function will switch to that of iio.v3.imread. To keep the current behavior (and make this warning disappear) use `import imageio.v2 as imageio` or call `imageio.v2.imread` directly.
+  image = np.array(dr.imageio.imread(image_path).astype(np.float32) / 255.)
+task3_animation.py:247: DeprecationWarning: Starting with ImageIO v3 the behavior of this function will switch to that of iio.v3.imread. To keep the current behavior (and make this warning disappear) use `import imageio.v2 as imageio` or call `imageio.v2.imread` directly.
+  msk = dr.imageio.imread(image_path.replace("images", "mask").replace("jpg", "png"))
+
+STEP animate PASSED - go to --step summary.

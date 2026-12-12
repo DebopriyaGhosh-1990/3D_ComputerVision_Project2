@@ -1,0 +1,355 @@
+{
+  "subject": "my_387",
+  "clips": [
+    "amass_Male2Walking_c3d_B15_-__Walk_turn_around_poses",
+    "amass_Male2MartialArtsKicks_c3d_G3_-_front_kick_poses",
+    "amass_Female1Gestures_c3d_D1_-_Urban_1_poses"
+  ],
+  "cameras": [
+    4,
+    12,
+    20
+  ],
+  "compute": {
+    "minutes": 4.382191201051076,
+    "peak_vram_GB": 0.920779264
+  },
+  "overall": {
+    "gauhuman": {
+      "drift": 0.1531363702108783,
+      "drift_p95": 0.5315718858472762,
+      "drift_zone": 0.17855418391766087,
+      "tear": 0.0560154281316265,
+      "volume_mean": 0.9671433135386436,
+      "volume_loss": 0.04563200468978574,
+      "volume_gain": 0.0012834688267884626,
+      "holes": 0.03494118701295169,
+      "floaters": 2.425358342124106e-05,
+      "n": 310
+    },
+    "lbs_nopc": {
+      "drift": 0.15409159953555754,
+      "drift_p95": 0.5380620948729976,
+      "drift_zone": 0.1790721922151504,
+      "tear": 0.05768287079709192,
+      "volume_mean": 0.9690094476745975,
+      "volume_loss": 0.04513995463569318,
+      "volume_gain": 0.001235298331777167,
+      "holes": 0.02524568334130301,
+      "floaters": 2.1549093144667157e-05,
+      "n": 310
+    },
+    "lbs_smooth": {
+      "drift": 0.14699951963078592,
+      "drift_p95": 0.4984031973346587,
+      "drift_zone": 0.16780763359800463,
+      "tear": 0.04758436360186146,
+      "volume_mean": 0.966082267415139,
+      "volume_loss": 0.047445025676560976,
+      "volume_gain": 0.0012016759924834684,
+      "holes": 0.03494158274655952,
+      "floaters": 2.5419685758637797e-05,
+      "n": 310
+    },
+    "dqs": {
+      "drift": 0.15924833142949688,
+      "drift_p95": 0.5562152683734893,
+      "drift_zone": 0.1873576402183502,
+      "tear": 0.06213679850822495,
+      "volume_mean": 1.0081738233566284,
+      "volume_loss": 0.0,
+      "volume_gain": 0.0019041892373934388,
+      "holes": 0.03296782078581769,
+      "floaters": 5.01841852191166e-05,
+      "n": 310
+    },
+    "dqs_c": {
+      "drift": 0.15910964632226574,
+      "drift_p95": 0.5575405630373186,
+      "drift_zone": 0.18716119172111634,
+      "tear": 0.06252183905772625,
+      "volume_mean": 1.0,
+      "volume_loss": 0.0,
+      "volume_gain": 0.0,
+      "holes": 0.033572135680328685,
+      "floaters": 5.051762911188878e-05,
+      "n": 310
+    },
+    "ours": {
+      "drift": 0.15296753673784194,
+      "drift_p95": 0.5211082930526426,
+      "drift_zone": 0.17689510680014087,
+      "tear": 0.053603606058224555,
+      "volume_mean": 1.0,
+      "volume_loss": 0.0,
+      "volume_gain": 0.0,
+      "holes": 0.03355773385414739,
+      "floaters": 5.2267123258053286e-05,
+      "n": 310
+    }
+  },
+  "fps": {
+    "gauhuman": 16.100449697418703,
+    "lbs_nopc": 16.32704666923583,
+    "lbs_smooth": 16.27774953331962,
+    "dqs": 14.5192667505543,
+    "dqs_c": 14.523062433561979,
+    "ours": 14.531012142943755
+  },
+  "train_reference": {
+    "gauhuman": {
+      "drift": 0.15033481657505035,
+      "tear": 0.05491902258247137,
+      "volume_loss": 0.031570456032641234,
+      "n": 100
+    },
+    "lbs_nopc": {
+      "drift": 0.15135927498340607,
+      "tear": 0.057076468989253046,
+      "volume_loss": 0.03232912498700898,
+      "n": 100
+    },
+    "lbs_smooth": {
+      "drift": 0.14262992709875108,
+      "tear": 0.045572359673678876,
+      "volume_loss": 0.032470435867726334,
+      "n": 100
+    },
+    "dqs": {
+      "drift": 0.15570231705904006,
+      "tear": 0.06070034153759479,
+      "volume_loss": 0.0,
+      "n": 100
+    },
+    "dqs_c": {
+      "drift": 0.15556894078850747,
+      "tear": 0.06120695613324642,
+      "volume_loss": 0.0,
+      "n": 100
+    },
+    "ours": {
+      "drift": 0.14803103893995284,
+      "tear": 0.051238725930452346,
+      "volume_loss": 0.0,
+      "n": 100
+    }
+  },
+  "per_clip": {
+    "amass_Male2Walking_c3d_B15_-__Walk_turn_around_poses|gauhuman": {
+      "drift": 0.15177739076316357,
+      "drift_p95": 0.5324598247806231,
+      "drift_zone": 0.1764398659269015,
+      "tear": 0.056238809352119765,
+      "volume_mean": 0.9741484090685845,
+      "volume_loss": 0.029875727587689957,
+      "volume_gain": 0.0012786464025945558,
+      "holes": 0.029781110171729717,
+      "floaters": 2.3066972218942694e-05,
+      "n": 120
+    },
+    "amass_Male2Walking_c3d_B15_-__Walk_turn_around_poses|lbs_nopc": {
+      "drift": 0.15273878450194994,
+      "drift_p95": 0.5381915713349978,
+      "drift_zone": 0.17694841946164766,
+      "tear": 0.05774704416592916,
+      "volume_mean": 0.9757703180114429,
+      "volume_loss": 0.02970451763831079,
+      "volume_gain": 0.0012535912751142557,
+      "holes": 0.023954176529129307,
+      "floaters": 2.2313665706972306e-05,
+      "n": 120
+    },
+    "amass_Male2Walking_c3d_B15_-__Walk_turn_around_poses|lbs_smooth": {
+      "drift": 0.14565638502438863,
+      "drift_p95": 0.497531870007515,
+      "drift_zone": 0.1655504647642374,
+      "tear": 0.047542844774822395,
+      "volume_mean": 0.9733055988947551,
+      "volume_loss": 0.03112013185552011,
+      "volume_gain": 0.0012034810347055706,
+      "holes": 0.029748349597828568,
+      "floaters": 2.6579611366661426e-05,
+      "n": 120
+    },
+    "amass_Male2Walking_c3d_B15_-__Walk_turn_around_poses|dqs": {
+      "drift": 0.1563395186016957,
+      "drift_p95": 0.5480374172329903,
+      "drift_zone": 0.18277412330110868,
+      "tear": 0.05994087050979336,
+      "volume_mean": 1.0081738233566284,
+      "volume_loss": 0.0,
+      "volume_gain": 0.0019041892373934388,
+      "holes": 0.02768652902988961,
+      "floaters": 4.9707843426006855e-05,
+      "n": 120
+    },
+    "amass_Male2Walking_c3d_B15_-__Walk_turn_around_poses|dqs_c": {
+      "drift": 0.15621169072886307,
+      "drift_p95": 0.5491502771774928,
+      "drift_zone": 0.18257714298864205,
+      "tear": 0.06022240665430824,
+      "volume_mean": 1.0,
+      "volume_loss": 0.0,
+      "volume_gain": 0.0,
+      "holes": 0.02853291148789153,
+      "floaters": 4.980569002865067e-05,
+      "n": 120
+    },
+    "amass_Male2Walking_c3d_B15_-__Walk_turn_around_poses|ours": {
+      "drift": 0.15006440840661525,
+      "drift_p95": 0.5135863989591598,
+      "drift_zone": 0.17206753368179004,
+      "tear": 0.051444428600370885,
+      "volume_mean": 1.0,
+      "volume_loss": 0.0,
+      "volume_gain": 0.0,
+      "holes": 0.02852955515100236,
+      "floaters": 5.569626015286896e-05,
+      "n": 120
+    },
+    "amass_Male2MartialArtsKicks_c3d_G3_-_front_kick_poses|gauhuman": {
+      "drift": 0.16206539826733726,
+      "drift_p95": 0.5482984926019396,
+      "drift_zone": 0.19271053735698973,
+      "tear": 0.05981759945196765,
+      "volume_mean": 0.9432002808366503,
+      "volume_loss": 0.08370415142604283,
+      "volume_gain": 0.0006958165287090066,
+      "holes": 0.037075037496035454,
+      "floaters": 5.3274060549588406e-05,
+      "n": 70
+    },
+    "amass_Male2MartialArtsKicks_c3d_G3_-_front_kick_poses|lbs_nopc": {
+      "drift": 0.16282074515308653,
+      "drift_p95": 0.5547332125050681,
+      "drift_zone": 0.1925398234810148,
+      "tear": 0.06130143526409353,
+      "volume_mean": 0.9459026251520429,
+      "volume_loss": 0.08281934836081097,
+      "volume_gain": 0.0005640981738646848,
+      "holes": 0.023472739157607097,
+      "floaters": 5.538912602455598e-05,
+      "n": 70
+    },
+    "amass_Male2MartialArtsKicks_c3d_G3_-_front_kick_poses|lbs_smooth": {
+      "drift": 0.1535661531346185,
+      "drift_p95": 0.5064090179545538,
+      "drift_zone": 0.17790414648396627,
+      "tear": 0.0491777630256755,
+      "volume_mean": 0.9414841592311859,
+      "volume_loss": 0.08742233184831483,
+      "volume_gain": 0.0006185035855326402,
+      "holes": 0.03705903147192706,
+      "floaters": 5.380421772200804e-05,
+      "n": 70
+    },
+    "amass_Male2MartialArtsKicks_c3d_G3_-_front_kick_poses|dqs": {
+      "drift": 0.1731523571269853,
+      "drift_p95": 0.5964849293231964,
+      "drift_zone": 0.2092658274940082,
+      "tear": 0.07222117334604264,
+      "volume_mean": 1.0081738233566284,
+      "volume_loss": 0.0,
+      "volume_gain": 0.0019041892373934388,
+      "holes": 0.03454433071451332,
+      "floaters": 8.566023909127025e-05,
+      "n": 70
+    },
+    "amass_Male2MartialArtsKicks_c3d_G3_-_front_kick_poses|dqs_c": {
+      "drift": 0.17278002287660327,
+      "drift_p95": 0.5965241244861058,
+      "drift_zone": 0.2085439532995224,
+      "tear": 0.07251181187374252,
+      "volume_mean": 1.0,
+      "volume_loss": 0.0,
+      "volume_gain": 0.0,
+      "holes": 0.034906514245563514,
+      "floaters": 8.664226941614997e-05,
+      "n": 70
+    },
+    "amass_Male2MartialArtsKicks_c3d_G3_-_front_kick_poses|ours": {
+      "drift": 0.16439928242138455,
+      "drift_p95": 0.5467210582324437,
+      "drift_zone": 0.19472150823899678,
+      "tear": 0.06049294232257775,
+      "volume_mean": 1.0,
+      "volume_loss": 0.0,
+      "volume_gain": 0.0,
+      "holes": 0.03478799001332291,
+      "floaters": 8.607271003833344e-05,
+      "n": 70
+    },
+    "amass_Female1Gestures_c3d_D1_-_Urban_1_poses|gauhuman": {
+      "drift": 0.149286749958992,
+      "drift_p95": 0.5209267596403758,
+      "drift_zone": 0.17241062906881174,
+      "tear": 0.05357411364093423,
+      "volume_mean": 0.9741049870848656,
+      "volume_loss": 0.039179529529064894,
+      "volume_gain": 0.001631088424862052,
+      "holes": 0.03885651773904145,
+      "floaters": 8.511582965336808e-06,
+      "n": 120
+    },
+    "amass_Female1Gestures_c3d_D1_-_Urban_1_poses|lbs_nopc": {
+      "drift": 0.15035241295893986,
+      "drift_p95": 0.5282077997922897,
+      "drift_zone": 0.17333984673023223,
+      "tear": 0.05550786815583706,
+      "volume_mean": 0.9757275571425755,
+      "volume_loss": 0.038595745293423536,
+      "volume_gain": 0.0016085388138890266,
+      "holes": 0.027571407593965997,
+      "floaters": 1.044501402426857e-06,
+      "n": 120
+    },
+    "amass_Female1Gestures_c3d_D1_-_Urban_1_poses|lbs_smooth": {
+      "drift": 0.14451211802661418,
+      "drift_p95": 0.4946044626335303,
+      "drift_zone": 0.16417516991496087,
+      "tear": 0.046696399431675674,
+      "volume_mean": 0.9732078323761623,
+      "volume_loss": 0.04044982423074543,
+      "volume_gain": 0.001540054854316016,
+      "holes": 0.038899637472159417,
+      "floaters": 7.702116505314871e-06,
+      "n": 120
+    },
+    "amass_Female1Gestures_c3d_D1_-_Urban_1_poses|dqs": {
+      "drift": 0.15404646260042984,
+      "drift_p95": 0.5409024839599927,
+      "drift_zone": 0.17916138122479122,
+      "tear": 0.058450174517929554,
+      "volume_mean": 1.0081738233566284,
+      "volume_loss": 0.0,
+      "volume_gain": 0.0019041892373934388,
+      "holes": 0.03732948175000667,
+      "floaters": 2.9966162253470046e-05,
+      "n": 120
+    },
+    "amass_Female1Gestures_c3d_D1_-_Urban_1_poses|dqs_c": {
+      "drift": 0.15403321559230487,
+      "drift_p95": 0.5431904380520185,
+      "drift_zone": 0.1792719628661871,
+      "tear": 0.05899378731846809,
+      "volume_mean": 1.0,
+      "volume_loss": 0.0,
+      "volume_gain": 0.0,
+      "holes": 0.03783297237637886,
+      "floaters": 3.0156861350974528e-05,
+      "n": 120
+    },
+    "amass_Female1Gestures_c3d_D1_-_Urban_1_poses|ours": {
+      "drift": 0.14920214675366877,
+      "drift_p95": 0.513689407457908,
+      "drift_zone": 0.17132394574582577,
+      "tear": 0.05174400402853886,
+      "volume_mean": 1.0,
+      "volume_loss": 0.0,
+      "volume_gain": 0.0,
+      "holes": 0.03786826313110671,
+      "floaters": 2.9118060741407548e-05,
+      "n": 120
+    }
+  }
+}

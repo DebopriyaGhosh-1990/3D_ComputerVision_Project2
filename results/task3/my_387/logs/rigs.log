@@ -1,0 +1,46 @@
+nohup: ignoring input
+
+==============================================================================
+STEP rigs: Build and check the rig variants of my_387
+==============================================================================
+Loading trained model at iteration 1200
+Found annots.json file, assuming ZJU_MoCap_refine data set!
+Reading Training Transforms
+Reading Test Transforms
+Loading Training Cameras
+Loading Test Cameras
+
+--- rigs.1 Input: Task 2 rig
+   rig                                  /home/debopriya/3D_ComputerVision_Project2/results/task2/my_387/rig.pt
+   Gaussians / bones                    9,978 / 24
+   [PASS] baseline rig rebuilt here = Task 2 rig (rest positions)  (max diff 0.0000 mm)
+
+--- rigs.2 Neighbour-smoothed skinning weights (used by lbs_smooth and ours)
+   neighbours K / kernel width sigma    8 / 14.5 mm
+   weight change |w~ - w| (L1)          mean 0.052, 95% 0.170, max 0.473
+   dominant bone changed                2.8% of Gaussians
+   neighbour weight difference (original) mean L1 0.125
+   neighbour weight difference (smoothed) mean L1 0.095
+   [PASS] smoothed weights >= 0 and sum to 1
+
+--- rigs.3 Every variant: back to the canonical pose, and canonical -> rest volume
+   gauhuman    GauHuman baseline (LBS)  canonical error 0.0003 mm, det 1.000 / 1.000 / 1.649 (min/median/max)
+   [PASS]   gauhuman reproduces the canonical Gaussians (< 0.1 mm)
+   lbs_nopc    LBS, no pose correction  canonical error 0.0003 mm, det 1.000 / 1.000 / 1.649 (min/median/max)
+   [PASS]   lbs_nopc reproduces the canonical Gaussians (< 0.1 mm)
+   lbs_smooth  LBS + smoothed weights   canonical error 0.0002 mm, det 1.000 / 1.000 / 1.653 (min/median/max)
+   [PASS]   lbs_smooth reproduces the canonical Gaussians (< 0.1 mm)
+   dqs         DQS (Task 2, LBS inverse) canonical error 15.3593 mm, det 1.000 / 1.000 / 1.649 (min/median/max)
+   dqs_c       consistent DQS           canonical error 0.0002 mm, det 1.000 / 1.000 / 1.000 (min/median/max)
+   [PASS]   dqs_c reproduces the canonical Gaussians (< 0.1 mm)
+   [PASS]   dqs_c keeps every Gaussian's volume canonical -> rest (|det - 1| < 1e-3)
+   ours        consistent DQS + smoothed w canonical error 0.0002 mm, det 1.000 / 1.000 / 1.000 (min/median/max)
+   [PASS]   ours reproduces the canonical Gaussians (< 0.1 mm)
+   [PASS]   ours keeps every Gaussian's volume canonical -> rest (|det - 1| < 1e-3)
+   note                                 Task 2 DQS (LBS inverse) misses the canonical pose by up to 15.36 mm - the inconsistency the consistent DQS removes
+
+--- rigs.4 Figures
+   saved                                /home/debopriya/3D_ComputerVision_Project2/results/task3/my_387/rigs.json
+   saved                                fig_rig_variants.png
+
+STEP rigs PASSED - go to --step heldout.

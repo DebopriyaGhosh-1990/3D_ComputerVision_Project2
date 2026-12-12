@@ -1,0 +1,14 @@
+Setting up [LPIPS] perceptual loss: trunk [vgg], v[0.1], spatial [off]
+Loading model from: /home/debopriya/miniconda3/envs/gauhuman/lib/python3.8/site-packages/lpips/weights/v0.1/vgg.pth
+Looking for config file in output/zju_mocap_refine/my_377_100_pose_correction_lbs_offset_split_clone_merge_prune/cfg_args
+Config file found: output/zju_mocap_refine/my_377_100_pose_correction_lbs_offset_split_clone_merge_prune/cfg_args
+Rendering output/zju_mocap_refine/my_377_100_pose_correction_lbs_offset_split_clone_merge_prune
+Loading trained model at iteration 1200 [12/12 13:34:01]
+Found annots.json file, assuming ZJU_MoCap_refine data set! [12/12 13:34:01]
+Reading Training Transforms [12/12 13:34:01]
+Reading Test Transforms [12/12 13:34:06]
+Loading Training Cameras [12/12 13:34:27]
+Loading Test Cameras [12/12 13:34:30]
+Elapsed time:  1.438565969467163  FPS:  259.98112560561094 [12/12 13:34:46]
+
+[ITER 1200] Evaluating test #374: PSNR 32.237123652575484 SSIM 0.9758174130942094 LPIPS 0.0187890427959037 [12/12 13:35:05]

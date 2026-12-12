@@ -1,0 +1,30 @@
+nohup: ignoring input
+
+==============================================================================
+STEP verify: Does the explicit LBS rig reproduce GauHuman on my_377?
+==============================================================================
+Loading trained model at iteration 1200
+Found annots.json file, assuming ZJU_MoCap_refine data set!
+Reading Training Transforms
+Reading Test Transforms
+Loading Training Cameras
+Loading Test Cameras
+
+--- verify.1 Geometry: rig (LBS) vs GauHuman's own posing, every test frame
+   test frames compared                 17
+   max position difference              0.0000 mm
+   max transform difference             0.00e+00
+   [PASS] rig positions match GauHuman (< 0.1 mm)
+
+--- verify.2 Images: render all test views with the rig (LBS)
+   views rendered                       374
+   rig (LBS)  PSNR / SSIM / LPIPS       32.237 / 0.9758 / 0.0188
+   Task 1 (GauHuman) PSNR / SSIM / LPIPS 32.237 / 0.9758 / 0.0188
+   [PASS] same quality as Task 1 (|dPSNR| < 0.05 dB)  (dPSNR +0.0000 dB)
+   saved                                /home/debopriya/3D_ComputerVision_Project2/results/task2/my_377/verify.json
+/home/debopriya/miniconda3/envs/gauhuman/lib/python3.8/site-packages/torchvision/models/_utils.py:208: UserWarning: The parameter 'pretrained' is deprecated since 0.13 and may be removed in the future, please use 'weights' instead.
+  warnings.warn(
+/home/debopriya/miniconda3/envs/gauhuman/lib/python3.8/site-packages/torchvision/models/_utils.py:223: UserWarning: Arguments other than a weight enum or `None` for 'weights' are deprecated since 0.13 and may be removed in the future. The current behavior is equivalent to passing `weights=VGG16_Weights.IMAGENET1K_V1`. You can also use `weights=VGG16_Weights.DEFAULT` to get the most up-to-date weights.
+  warnings.warn(msg)
+
+STEP verify PASSED - the rig is exact - go to --step stress.

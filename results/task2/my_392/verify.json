@@ -1,0 +1,10 @@
+{
+  "subject": "my_392",
+  "frames": 17,
+  "max_pos_err_m": 0.0,
+  "max_transform_err": 0.0,
+  "views": 374,
+  "psnr": 32.23456077779678,
+  "ssim": 0.9669324440114638,
+  "lpips": 0.030184857626968528
+}

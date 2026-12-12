@@ -1,0 +1,48 @@
+nohup: ignoring input
+
+==============================================================================
+STEP motions: Unseen motions for my_392: ZJU held-out poses and AMASS clips
+==============================================================================
+
+--- motions.1 Inputs
+   subject data                         /home/debopriya/3D_ComputerVision_Project2/GauHuman/data/zju_mocap_refine/my_392
+   training poses (Task 1)              100 frames: 0..495 every 5th
+   ZJU held-out poses                   2 frames: [500, 530]
+   AMASS motion files                   3 (of --amass ['/mnt/prof-sushree/debopriya/3D_ComputerVision_Project2/AMASS/ACCAD/Male2Walking_c3d/B15 -  Walk turn around_poses.npz', '/mnt/prof-sushree/debopriya/3D_ComputerVision_Project2/AMASS/ACCAD/Male2MartialArtsKicks_c3d/G3 - front kick_poses.npz', '/mnt/prof-sushree/debopriya/3D_ComputerVision_Project2/AMASS/ACCAD/Female1Gestures_c3d/D1 - Urban 1_poses.npz'])
+     file                               /mnt/prof-sushree/debopriya/3D_ComputerVision_Project2/AMASS/ACCAD/Male2Walking_c3d/B15 -  Walk turn around_poses.npz
+     file                               /mnt/prof-sushree/debopriya/3D_ComputerVision_Project2/AMASS/ACCAD/Male2MartialArtsKicks_c3d/G3 - front kick_poses.npz
+     file                               /mnt/prof-sushree/debopriya/3D_ComputerVision_Project2/AMASS/ACCAD/Female1Gestures_c3d/D1 - Urban 1_poses.npz
+   [PASS] ZJU held-out frames present (extracted by Task 1)
+   [PASS] at least one AMASS motion file
+
+--- motions.2 ZJU held-out poses (ground-truth images exist for these)
+   frames                               2
+   distance to nearest training pose    median 9.4 deg, max 13.1 deg
+
+--- motions.3 AMASS clips -> SMPL parameters of this subject (its body shape, placed in front of the cameras)
+   amass_Male2Walking_c3d_B15_-__Walk_turn_around_poses 120 frames at 30 fps (every 4th of the original), root inplace
+     largest joint rotation             64 deg (axis-angle component)
+     distance to nearest training pose  median 22.2 deg, max 24.5 deg
+   [PASS]   amass_Male2Walking_c3d_B15_-__Walk_turn_around_poses: all values finite
+   amass_Male2MartialArtsKicks_c3d_G3_-_front_kick_poses 70 frames at 30 fps (every 4th of the original), root inplace
+     largest joint rotation             101 deg (axis-angle component)
+     distance to nearest training pose  median 26.4 deg, max 28.7 deg
+   [PASS]   amass_Male2MartialArtsKicks_c3d_G3_-_front_kick_poses: all values finite
+   amass_Female1Gestures_c3d_D1_-_Urban_1_poses 120 frames at 30 fps (every 4th of the original), root inplace
+     largest joint rotation             115 deg (axis-angle component)
+     distance to nearest training pose  median 24.6 deg, max 29.7 deg
+   [PASS]   amass_Female1Gestures_c3d_D1_-_Urban_1_poses: all values finite
+
+--- motions.4 How unseen are the motions?
+   training poses vs each other (reference) median 6.0 deg
+   zju_heldout                          median 9.4 deg from the nearest training pose
+   amass_Male2Walking_c3d_B15_-__Walk_turn_around_poses median 22.2 deg from the nearest training pose
+   amass_Male2MartialArtsKicks_c3d_G3_-_front_kick_poses median 26.4 deg from the nearest training pose
+   amass_Female1Gestures_c3d_D1_-_Urban_1_poses median 24.6 deg from the nearest training pose
+   [PASS] AMASS motions are further from training than the ZJU held-out poses (informational)
+
+--- motions.5 Figures
+   saved                                fig_motion_novelty.png, fig_motion_preview.png, motions/*.npz
+   saved                                /home/debopriya/3D_ComputerVision_Project2/results/task3/my_392/motions.json
+
+STEP motions PASSED - go to --step rigs.

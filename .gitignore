@@ -1,0 +1,24 @@
+# Upstream repo: users clone it themselves (see README)
+GauHuman/
+
+# Licensed data / models: never redistribute
+*.tar.gz
+*.tar.bz2
+*.pkl
+data/
+results/task3/*/motions/
+
+# Old script versions (remove this line if you want to push them)
+archive/
+
+# Local tool files
+CLAUDE.md
+.claude/
+
+# Python / build junk
+__pycache__/
+*.pyc
+*.egg-info/
+tmp_build/
+nohup.out
+extract.log

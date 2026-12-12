@@ -1,0 +1,340 @@
+nohup: ignoring input
+
+==============================================================================
+STEP extract: Extract the GauHuman subset of my_386
+==============================================================================
+   archive                              /mnt/prof-sushree/debopriya/3D_ComputerVision_Project2/my_386.tar.gz
+   output folder                        /home/debopriya/3D_ComputerVision_Project2/GauHuman/data/zju_mocap_refine/my_386
+   kept                                 annots.npy, smpl_params/, smpl_vertices/, split images + masks
+
+--- extract.1 Single pass over the archive
+   ... 20000 files scanned, 0 written, 968 s
+   ... 40000 files scanned, 0 written, 1555 s
+   ... 60000 files scanned, 0 written, 2090 s
+   ... 80000 files scanned, 646 written, 4068 s
+   ... 100000 files scanned, 1113 written, 4420 s
+   found annots.npy after 101480 files: 646 frames x 23 cameras; train/test/novel = 100/374/115; pruned 0 early images
+   ... 120000 files scanned, 2005 written, 4604 s
+   files scanned / written              131230 / 2471
+   skipped (not used by GauHuman)       annots.npy.old:1, annots_new.npy:1, bigpose_uv.npy:1, bigpose_uvh.npy:1, colmap:30, easymocap:67864, extri.yml:1, image_list.txt:1, images:14269, intri.yml:1, lbs:655, mask:14269, mask_list.txt:1, normal:14858, normal_my_386.mp4:1, params:646, schp:14858, smpl_lbs:655, vertices:646
+   time                                 4606 s
+
+--- extract.2 Verify
+   [PASS] train: 100 images present
+   [PASS] train: 100 masks present
+   [PASS] test: 374 images present
+   [PASS] test: 374 masks present
+   [PASS] novel: 115 images present
+   [PASS] novel: 115 masks present
+   [PASS] smpl_params/<frame>.npy for 105 frames
+   [PASS] smpl_vertices/<frame>.npy for 105 frames
+   subset size on disk                  0.12 GB
+   saved                                /home/debopriya/3D_ComputerVision_Project2/results/task1/my_386/extraction_manifest.json
+
+STEP extract PASSED - go to --step data.
+
+==============================================================================
+STEP data: Cameras, images, masks and SMPL fits of my_386
+==============================================================================
+
+--- data.1 annots.npy
+   keys / camera keys                   ['cams', 'ims'] / ['K', 'D', 'R', 'T']
+   cameras x frames                     23 x 646
+   K[4] (pixels)                        [1047.713, 0.0, 532.031, 0.0, 1051.933, 509.435, 0.0, 0.0, 1.0]
+   R[4] (world->camera)                 [-0.374, 0.927, 0.003, -0.312, -0.129, 0.941, 0.873, 0.351, 0.338]
+   T[4] (mm)                            [-182.0, 956.0, 2843.0]
+   D[4] (distortion)                    [-0.3, 0.437, -0.003, 0.008, -0.567]
+
+--- data.2 Splits
+   train                                100 images: camera 4, frames 0..495 every 5th
+   test (novel views)                   374 images: 22 cameras x 17 frames
+   novel poses (Task 3)                 115 images (frames >= 500)
+
+--- data.3 One training image and its mask
+   image                                images/04/000000.jpg  shape (1024, 1024, 3)  dtype uint8  range [0, 255]
+   mask                                 shape (1024, 1024)  values [0, 255]  foreground 6.4%
+   [PASS] image and mask sizes match
+
+--- data.4 SMPL fit of that frame
+   smpl_params['poses']                 shape (1, 72)  first [0.0, 0.0, 0.0, -0.008]
+   smpl_params['Rh']                    shape (1, 3)  first [-1.321, -0.893, 0.95]
+   smpl_params['Th']                    shape (1, 3)  first [0.479, -0.06, -1.083]
+   smpl_params['shapes']                shape (1, 10)  first [-0.564, -2.806, 1.071, 2.6]
+   smpl_vertices                        shape (6890, 3)  extent [0.41, 0.55, 1.65] m
+   [PASS] plausible body size (1.2-2.2 m; informational)  (1.65 m)
+
+--- data.5 Calibration: project SMPL vertices into the raw image
+   vertices inside image / on mask      100.0% / 88.7%
+   [PASS] cameras and SMPL agree (>= 85% of vertices on the mask)
+   saved                                /home/debopriya/3D_ComputerVision_Project2/results/task1/my_386/fig_data_sample.png
+   saved                                /home/debopriya/3D_ComputerVision_Project2/results/task1/my_386/fig_all_cameras.png
+   saved                                /home/debopriya/3D_ComputerVision_Project2/results/task1/my_386/dataset_summary.json
+
+STEP data PASSED - open fig_data_sample.png to confirm, then --step smpl.
+
+==============================================================================
+STEP smpl: SMPL model check and canonical pose
+==============================================================================
+
+--- smpl.1 SMPL_NEUTRAL.pkl
+   v_template                           ndarray  shape (6890, 3)
+   shapedirs                            Ch  shape (6890, 3, 10)
+   posedirs                             ndarray  shape (6890, 3, 207)
+   J_regressor                          csc_matrix  shape (24, 6890)
+   weights                              ndarray  shape (6890, 24)
+   kintree_table                        ndarray  shape (2, 24)
+   f                                    ndarray  shape (13776, 3)
+   [PASS] 6890 vertices x 24 joints
+   [PASS] weights per vertex sum to 1
+   [PASS] 10 shape components  (GauHuman's numpy SMPL assumes 10)
+
+--- smpl.2 Rebuild frame 0 with our SMPL and compare with the dataset
+   vertex error                         mean 0.08 mm, max 0.42 mm
+   [PASS] SMPL model matches the dataset (mean < 10 mm)
+
+--- smpl.3 Canonical big pose (where the Gaussians live)
+   canonical vertices / joints          (6890, 3) / (24, 3), extent [1.75, 1.47, 0.29] m
+   initial Gaussians                    one per canonical SMPL vertex = 6890
+   vertices per dominant bone (top 5)   head:1203, spine3:612, R_hand:503, L_hand:503, pelvis:399
+   saved                                /home/debopriya/3D_ComputerVision_Project2/results/task1/my_386/fig_smpl_canonical.png
+   saved                                /home/debopriya/3D_ComputerVision_Project2/results/task1/my_386/smpl_check.json
+
+STEP smpl PASSED - go to --step train.
+
+==============================================================================
+STEP train: Train canonical 3DGS (GauHuman) on my_386
+==============================================================================
+
+--- train.1 Input
+   data                                 /home/debopriya/3D_ComputerVision_Project2/GauHuman/data/zju_mocap_refine/my_386
+   model output                         /home/debopriya/3D_ComputerVision_Project2/GauHuman/output/zju_mocap_refine/my_386_100_pose_correction_lbs_offset_split_clone_merge_prune
+   command (from GauHuman/)             python train.py -s data/zju_mocap_refine/my_386 --eval --exp_name zju_mocap_refine/my_386_100_pose_correction_lbs_offset_split_clone_merge_prune --motion_offset_flag --smpl_type smpl --actor_gender neutral --iterations 1200 --test_iterations 200 400 600 800 1000 1200 --save_iterations 1200
+   evaluated at iterations              [200, 400, 600, 800, 1000, 1200] (for the PSNR curve; evaluation is not training time)
+   [PASS] data folder exists
+
+--- train.2 Training (GauHuman's progress bar; #pts = number of Gaussians)
+/home/debopriya/miniconda3/envs/gauhuman/lib/python3.8/site-packages/torchvision/models/_utils.py:208: UserWarning: The parameter 'pretrained' is deprecated since 0.13 and may be removed in the future, please use 'weights' instead.
+  warnings.warn(
+/home/debopriya/miniconda3/envs/gauhuman/lib/python3.8/site-packages/torchvision/models/_utils.py:223: UserWarning: Arguments other than a weight enum or `None` for 'weights' are deprecated since 0.13 and may be removed in the future. The current behavior is equivalent to passing `weights=VGG16_Weights.IMAGENET1K_V1`. You can also use `weights=VGG16_Weights.DEFAULT` to get the most up-to-date weights.
+  warnings.warn(msg)
+Setting up [LPIPS] perceptual loss: trunk [vgg], v[0.1], spatial [off]
+Loading model from: /home/debopriya/miniconda3/envs/gauhuman/lib/python3.8/site-packages/lpips/weights/v0.1/vgg.pth
+Optimizing 
+Output folder: ./output/zju_mocap_refine/my_386_100_pose_correction_lbs_offset_split_clone_merge_prune [11/12 22:32:20]
+Found annots.json file, assuming ZJU_MoCap_refine data set! [11/12 22:32:20]
+Reading Training Transforms [11/12 22:32:20]
+Reading Test Transforms [11/12 22:32:26]
+Generating random point cloud (6890)... [11/12 22:32:48]
+Loading Training Cameras [11/12 22:32:48]
+Loading Test Cameras [11/12 22:32:53]
+Number of points at initialisation :  6890 [11/12 22:33:11]
+Training progress:   0%|          | 0/1200 [00:00<?, ?it/s]Training progress:   0%|          | 0/1200 [00:05<?, ?it/s, #pts=6890, Ll1 Loss=0.064, mask Loss=0.05, ssim=0.76, lpips=0.23]Training progress:   1%|          | 10/1200 [00:05<11:14,  1.76it/s, #pts=6890, Ll1 Loss=0.064, mask Loss=0.05, ssim=0.76, lpips=0.23]Training progress:   1%|          | 10/1200 [00:07<11:14,  1.76it/s, #pts=6890, Ll1 Loss=0.047, mask Loss=0.08, ssim=0.78, lpips=0.23]Training progress:   2%|▏         | 20/1200 [00:07<06:28,  3.04it/s, #pts=6890, Ll1 Loss=0.047, mask Loss=0.08, ssim=0.78, lpips=0.23]Training progress:   2%|▏         | 20/1200 [00:09<06:28,  3.04it/s, #pts=6890, Ll1 Loss=0.035, mask Loss=0.12, ssim=0.80, lpips=0.23]Training progress:   2%|▎         | 30/1200 [00:09<05:32,  3.51it/s, #pts=6890, Ll1 Loss=0.035, mask Loss=0.12, ssim=0.80, lpips=0.23]Training progress:   2%|▎         | 30/1200 [00:12<05:32,  3.51it/s, #pts=6890, Ll1 Loss=0.027, mask Loss=0.14, ssim=0.82, lpips=0.24]Training progress:   3%|▎         | 40/1200 [00:12<05:34,  3.47it/s, #pts=6890, Ll1 Loss=0.027, mask Loss=0.14, ssim=0.82, lpips=0.24]Training progress:   3%|▎         | 40/1200 [00:15<05:34,  3.47it/s, #pts=6890, Ll1 Loss=0.024, mask Loss=0.14, ssim=0.84, lpips=0.22]Training progress:   4%|▍         | 50/1200 [00:15<05:27,  3.51it/s, #pts=6890, Ll1 Loss=0.024, mask Loss=0.14, ssim=0.84, lpips=0.22]Training progress:   4%|▍         | 50/1200 [00:18<05:27,  3.51it/s, #pts=6890, Ll1 Loss=0.024, mask Loss=0.15, ssim=0.84, lpips=0.22]Training progress:   5%|▌         | 60/1200 [00:18<05:22,  3.53it/s, #pts=6890, Ll1 Loss=0.024, mask Loss=0.15, ssim=0.84, lpips=0.22]Training progress:   5%|▌         | 60/1200 [00:21<05:22,  3.53it/s, #pts=6890, Ll1 Loss=0.026, mask Loss=0.16, ssim=0.82, lpips=0.25]Training progress:   6%|▌         | 70/1200 [00:21<05:21,  3.52it/s, #pts=6890, Ll1 Loss=0.026, mask Loss=0.16, ssim=0.82, lpips=0.25]Training progress:   6%|▌         | 70/1200 [00:23<05:21,  3.52it/s, #pts=6890, Ll1 Loss=0.027, mask Loss=0.16, ssim=0.82, lpips=0.24]Training progress:   7%|▋         | 80/1200 [00:23<05:03,  3.68it/s, #pts=6890, Ll1 Loss=0.027, mask Loss=0.16, ssim=0.82, lpips=0.24]Training progress:   7%|▋         | 80/1200 [00:24<05:03,  3.68it/s, #pts=6890, Ll1 Loss=0.021, mask Loss=0.13, ssim=0.86, lpips=0.20]Training progress:   8%|▊         | 90/1200 [00:24<03:48,  4.85it/s, #pts=6890, Ll1 Loss=0.021, mask Loss=0.13, ssim=0.86, lpips=0.20]Training progress:   8%|▊         | 90/1200 [00:25<03:48,  4.85it/s, #pts=6890, Ll1 Loss=0.020, mask Loss=0.14, ssim=0.87, lpips=0.19]Training progress:   8%|▊         | 100/1200 [00:25<03:10,  5.76it/s, #pts=6890, Ll1 Loss=0.020, mask Loss=0.14, ssim=0.87, lpips=0.19]Training progress:   8%|▊         | 100/1200 [00:25<03:10,  5.76it/s, #pts=6890, Ll1 Loss=0.019, mask Loss=0.14, ssim=0.88, lpips=0.17]Training progress:   9%|▉         | 110/1200 [00:25<02:31,  7.22it/s, #pts=6890, Ll1 Loss=0.019, mask Loss=0.14, ssim=0.88, lpips=0.17]Training progress:   9%|▉         | 110/1200 [00:28<02:31,  7.22it/s, #pts=6890, Ll1 Loss=0.020, mask Loss=0.15, ssim=0.87, lpips=0.18]Training progress:  10%|█         | 120/1200 [00:28<03:03,  5.90it/s, #pts=6890, Ll1 Loss=0.020, mask Loss=0.15, ssim=0.87, lpips=0.18]Training progress:  10%|█         | 120/1200 [00:30<03:03,  5.90it/s, #pts=6890, Ll1 Loss=0.020, mask Loss=0.14, ssim=0.87, lpips=0.18]Training progress:  11%|█         | 130/1200 [00:30<03:25,  5.20it/s, #pts=6890, Ll1 Loss=0.020, mask Loss=0.14, ssim=0.87, lpips=0.18]Training progress:  11%|█         | 130/1200 [00:32<03:25,  5.20it/s, #pts=6890, Ll1 Loss=0.020, mask Loss=0.15, ssim=0.87, lpips=0.18]Training progress:  12%|█▏        | 140/1200 [00:32<03:41,  4.78it/s, #pts=6890, Ll1 Loss=0.020, mask Loss=0.15, ssim=0.87, lpips=0.18]Training progress:  12%|█▏        | 140/1200 [00:35<03:41,  4.78it/s, #pts=6890, Ll1 Loss=0.022, mask Loss=0.13, ssim=0.85, lpips=0.19]Training progress:  12%|█▎        | 150/1200 [00:35<03:50,  4.56it/s, #pts=6890, Ll1 Loss=0.022, mask Loss=0.13, ssim=0.85, lpips=0.19]Training progress:  12%|█▎        | 150/1200 [00:37<03:50,  4.56it/s, #pts=6890, Ll1 Loss=0.020, mask Loss=0.16, ssim=0.87, lpips=0.18]Training progress:  13%|█▎        | 160/1200 [00:37<03:55,  4.42it/s, #pts=6890, Ll1 Loss=0.020, mask Loss=0.16, ssim=0.87, lpips=0.18]Training progress:  13%|█▎        | 160/1200 [00:40<03:55,  4.42it/s, #pts=6890, Ll1 Loss=0.022, mask Loss=0.15, ssim=0.84, lpips=0.21]Training progress:  14%|█▍        | 170/1200 [00:40<03:57,  4.33it/s, #pts=6890, Ll1 Loss=0.022, mask Loss=0.15, ssim=0.84, lpips=0.21]Training progress:  14%|█▍        | 170/1200 [00:42<03:57,  4.33it/s, #pts=6890, Ll1 Loss=0.021, mask Loss=0.13, ssim=0.86, lpips=0.19]Training progress:  15%|█▌        | 180/1200 [00:42<03:58,  4.28it/s, #pts=6890, Ll1 Loss=0.021, mask Loss=0.13, ssim=0.86, lpips=0.19]Training progress:  15%|█▌        | 180/1200 [00:45<03:58,  4.28it/s, #pts=6890, Ll1 Loss=0.020, mask Loss=0.15, ssim=0.86, lpips=0.19]Training progress:  16%|█▌        | 190/1200 [00:45<03:59,  4.21it/s, #pts=6890, Ll1 Loss=0.020, mask Loss=0.15, ssim=0.86, lpips=0.19]Training progress:  16%|█▌        | 190/1200 [00:47<03:59,  4.21it/s, #pts=6890, Ll1 Loss=0.018, mask Loss=0.13, ssim=0.87, lpips=0.17]Training progress:  17%|█▋        | 200/1200 [00:47<04:00,  4.16it/s, #pts=6890, Ll1 Loss=0.018, mask Loss=0.13, ssim=0.87, lpips=0.17]Training progress:  17%|█▋        | 200/1200 [02:12<04:00,  4.16it/s, #pts=6890, Ll1 Loss=0.019, mask Loss=0.16, ssim=0.87, lpips=0.18]Training progress:  18%|█▊        | 210/1200 [02:12<44:52,  2.72s/it, #pts=6890, Ll1 Loss=0.019, mask Loss=0.16, ssim=0.87, lpips=0.18]Training progress:  18%|█▊        | 210/1200 [02:15<44:52,  2.72s/it, #pts=6890, Ll1 Loss=0.017, mask Loss=0.12, ssim=0.88, lpips=0.16]Training progress:  18%|█▊        | 220/1200 [02:15<32:18,  1.98s/it, #pts=6890, Ll1 Loss=0.017, mask Loss=0.12, ssim=0.88, lpips=0.16]Training progress:  18%|█▊        | 220/1200 [02:17<32:18,  1.98s/it, #pts=6890, Ll1 Loss=0.018, mask Loss=0.12, ssim=0.88, lpips=0.16]Training progress:  19%|█▉        | 230/1200 [02:17<23:35,  1.46s/it, #pts=6890, Ll1 Loss=0.018, mask Loss=0.12, ssim=0.88, lpips=0.16]Training progress:  19%|█▉        | 230/1200 [02:19<23:35,  1.46s/it, #pts=6890, Ll1 Loss=0.018, mask Loss=0.12, ssim=0.87, lpips=0.17]Training progress:  20%|██        | 240/1200 [02:19<17:28,  1.09s/it, #pts=6890, Ll1 Loss=0.018, mask Loss=0.12, ssim=0.87, lpips=0.17]Training progress:  20%|██        | 240/1200 [02:22<17:28,  1.09s/it, #pts=6890, Ll1 Loss=0.018, mask Loss=0.16, ssim=0.87, lpips=0.17]Training progress:  21%|██        | 250/1200 [02:22<13:14,  1.20it/s, #pts=6890, Ll1 Loss=0.018, mask Loss=0.16, ssim=0.87, lpips=0.17]Training progress:  21%|██        | 250/1200 [02:24<13:14,  1.20it/s, #pts=6890, Ll1 Loss=0.019, mask Loss=0.14, ssim=0.86, lpips=0.18]Training progress:  22%|██▏       | 260/1200 [02:24<10:18,  1.52it/s, #pts=6890, Ll1 Loss=0.019, mask Loss=0.14, ssim=0.86, lpips=0.18]Training progress:  22%|██▏       | 260/1200 [02:27<10:18,  1.52it/s, #pts=6890, Ll1 Loss=0.019, mask Loss=0.13, ssim=0.87, lpips=0.17]Training progress:  22%|██▎       | 270/1200 [02:27<08:17,  1.87it/s, #pts=6890, Ll1 Loss=0.019, mask Loss=0.13, ssim=0.87, lpips=0.17]Training progress:  22%|██▎       | 270/1200 [02:29<08:17,  1.87it/s, #pts=6890, Ll1 Loss=0.018, mask Loss=0.13, ssim=0.87, lpips=0.17]Training progress:  23%|██▎       | 280/1200 [02:29<06:52,  2.23it/s, #pts=6890, Ll1 Loss=0.018, mask Loss=0.13, ssim=0.87, lpips=0.17]Training progress:  23%|██▎       | 280/1200 [02:32<06:52,  2.23it/s, #pts=6890, Ll1 Loss=0.017, mask Loss=0.13, ssim=0.88, lpips=0.15]Training progress:  24%|██▍       | 290/1200 [02:32<05:52,  2.58it/s, #pts=6890, Ll1 Loss=0.017, mask Loss=0.13, ssim=0.88, lpips=0.15]Training progress:  24%|██▍       | 290/1200 [02:34<05:52,  2.58it/s, #pts=6890, Ll1 Loss=0.014, mask Loss=0.11, ssim=0.90, lpips=0.13]Training progress:  25%|██▌       | 300/1200 [02:34<05:10,  2.90it/s, #pts=6890, Ll1 Loss=0.014, mask Loss=0.11, ssim=0.90, lpips=0.13]Training progress:  25%|██▌       | 300/1200 [02:36<05:10,  2.90it/s, #pts=6890, Ll1 Loss=0.019, mask Loss=0.14, ssim=0.86, lpips=0.18]Training progress:  26%|██▌       | 310/1200 [02:36<04:38,  3.20it/s, #pts=6890, Ll1 Loss=0.019, mask Loss=0.14, ssim=0.86, lpips=0.18]Training progress:  26%|██▌       | 310/1200 [02:39<04:38,  3.20it/s, #pts=6890, Ll1 Loss=0.016, mask Loss=0.12, ssim=0.89, lpips=0.14]Training progress:  27%|██▋       | 320/1200 [02:39<04:18,  3.40it/s, #pts=6890, Ll1 Loss=0.016, mask Loss=0.12, ssim=0.89, lpips=0.14]Training progress:  27%|██▋       | 320/1200 [02:41<04:18,  3.40it/s, #pts=6890, Ll1 Loss=0.016, mask Loss=0.13, ssim=0.88, lpips=0.15]Training progress:  28%|██▊       | 330/1200 [02:41<04:01,  3.61it/s, #pts=6890, Ll1 Loss=0.016, mask Loss=0.13, ssim=0.88, lpips=0.15]Training progress:  28%|██▊       | 330/1200 [02:44<04:01,  3.61it/s, #pts=6890, Ll1 Loss=0.015, mask Loss=0.12, ssim=0.90, lpips=0.13]Training progress:  28%|██▊       | 340/1200 [02:44<03:50,  3.74it/s, #pts=6890, Ll1 Loss=0.015, mask Loss=0.12, ssim=0.90, lpips=0.13]Training progress:  28%|██▊       | 340/1200 [02:46<03:50,  3.74it/s, #pts=6890, Ll1 Loss=0.018, mask Loss=0.13, ssim=0.86, lpips=0.17]Training progress:  29%|██▉       | 350/1200 [02:46<03:42,  3.82it/s, #pts=6890, Ll1 Loss=0.018, mask Loss=0.13, ssim=0.86, lpips=0.17]Training progress:  29%|██▉       | 350/1200 [02:49<03:42,  3.82it/s, #pts=6890, Ll1 Loss=0.015, mask Loss=0.12, ssim=0.89, lpips=0.15]Training progress:  30%|███       | 360/1200 [02:49<03:36,  3.89it/s, #pts=6890, Ll1 Loss=0.015, mask Loss=0.12, ssim=0.89, lpips=0.15]Training progress:  30%|███       | 360/1200 [02:51<03:36,  3.89it/s, #pts=6890, Ll1 Loss=0.015, mask Loss=0.12, ssim=0.89, lpips=0.13]Training progress:  31%|███       | 370/1200 [02:51<03:30,  3.95it/s, #pts=6890, Ll1 Loss=0.015, mask Loss=0.12, ssim=0.89, lpips=0.13]Training progress:  31%|███       | 370/1200 [02:54<03:30,  3.95it/s, #pts=6890, Ll1 Loss=0.015, mask Loss=0.10, ssim=0.89, lpips=0.14]Training progress:  32%|███▏      | 380/1200 [02:54<03:26,  3.96it/s, #pts=6890, Ll1 Loss=0.015, mask Loss=0.10, ssim=0.89, lpips=0.14]Training progress:  32%|███▏      | 380/1200 [02:56<03:26,  3.96it/s, #pts=6890, Ll1 Loss=0.018, mask Loss=0.12, ssim=0.87, lpips=0.17]Training progress:  32%|███▎      | 390/1200 [02:56<03:20,  4.03it/s, #pts=6890, Ll1 Loss=0.018, mask Loss=0.12, ssim=0.87, lpips=0.17]Training progress:  32%|███▎      | 390/1200 [02:58<03:20,  4.03it/s, #pts=6890, Ll1 Loss=0.014, mask Loss=0.13, ssim=0.90, lpips=0.14]Training progress:  33%|███▎      | 400/1200 [02:58<03:16,  4.07it/s, #pts=6890, Ll1 Loss=0.014, mask Loss=0.13, ssim=0.90, lpips=0.14]Training progress:  33%|███▎      | 400/1200 [04:24<03:16,  4.07it/s, #pts=6890, Ll1 Loss=0.017, mask Loss=0.12, ssim=0.87, lpips=0.16]Training progress:  34%|███▍      | 410/1200 [04:24<36:01,  2.74s/it, #pts=6890, Ll1 Loss=0.017, mask Loss=0.12, ssim=0.87, lpips=0.16]Training progress:  34%|███▍      | 410/1200 [04:26<36:01,  2.74s/it, #pts=6890, Ll1 Loss=0.017, mask Loss=0.14, ssim=0.87, lpips=0.15]Training progress:  35%|███▌      | 420/1200 [04:26<25:50,  1.99s/it, #pts=6890, Ll1 Loss=0.017, mask Loss=0.14, ssim=0.87, lpips=0.15]Training progress:  35%|███▌      | 420/1200 [04:29<25:50,  1.99s/it, #pts=6890, Ll1 Loss=0.014, mask Loss=0.11, ssim=0.91, lpips=0.12]Training progress:  36%|███▌      | 430/1200 [04:29<18:48,  1.47s/it, #pts=6890, Ll1 Loss=0.014, mask Loss=0.11, ssim=0.91, lpips=0.12]Training progress:  36%|███▌      | 430/1200 [04:31<18:48,  1.47s/it, #pts=6890, Ll1 Loss=0.015, mask Loss=0.13, ssim=0.89, lpips=0.14]Training progress:  37%|███▋      | 440/1200 [04:31<13:55,  1.10s/it, #pts=6890, Ll1 Loss=0.015, mask Loss=0.13, ssim=0.89, lpips=0.14]Training progress:  37%|███▋      | 440/1200 [04:34<13:55,  1.10s/it, #pts=6890, Ll1 Loss=0.013, mask Loss=0.11, ssim=0.91, lpips=0.11]Training progress:  38%|███▊      | 450/1200 [04:34<10:31,  1.19it/s, #pts=6890, Ll1 Loss=0.013, mask Loss=0.11, ssim=0.91, lpips=0.11]Training progress:  38%|███▊      | 450/1200 [04:36<10:31,  1.19it/s, #pts=6890, Ll1 Loss=0.012, mask Loss=0.10, ssim=0.91, lpips=0.11]Training progress:  38%|███▊      | 460/1200 [04:36<08:11,  1.51it/s, #pts=6890, Ll1 Loss=0.012, mask Loss=0.10, ssim=0.91, lpips=0.11]Training progress:  38%|███▊      | 460/1200 [04:39<08:11,  1.51it/s, #pts=6890, Ll1 Loss=0.016, mask Loss=0.11, ssim=0.88, lpips=0.16]Training progress:  39%|███▉      | 470/1200 [04:39<06:33,  1.85it/s, #pts=6890, Ll1 Loss=0.016, mask Loss=0.11, ssim=0.88, lpips=0.16]Training progress:  39%|███▉      | 470/1200 [04:41<06:33,  1.85it/s, #pts=6890, Ll1 Loss=0.015, mask Loss=0.09, ssim=0.89, lpips=0.14]Training progress:  40%|████      | 480/1200 [04:41<05:23,  2.23it/s, #pts=6890, Ll1 Loss=0.015, mask Loss=0.09, ssim=0.89, lpips=0.14]Training progress:  40%|████      | 480/1200 [04:44<05:23,  2.23it/s, #pts=6890, Ll1 Loss=0.016, mask Loss=0.10, ssim=0.88, lpips=0.14]Training progress:  41%|████      | 490/1200 [04:44<04:35,  2.57it/s, #pts=6890, Ll1 Loss=0.016, mask Loss=0.10, ssim=0.88, lpips=0.14]Training progress:  41%|████      | 490/1200 [04:46<04:35,  2.57it/s, #pts=6890, Ll1 Loss=0.013, mask Loss=0.09, ssim=0.90, lpips=0.12]Training progress:  42%|████▏     | 500/1200 [04:46<04:00,  2.91it/s, #pts=6890, Ll1 Loss=0.013, mask Loss=0.09, ssim=0.90, lpips=0.12]Training progress:  42%|████▏     | 500/1200 [04:48<04:00,  2.91it/s, #pts=6736, Ll1 Loss=0.016, mask Loss=0.11, ssim=0.89, lpips=0.16]Training progress:  42%|████▎     | 510/1200 [04:48<03:19,  3.47it/s, #pts=6736, Ll1 Loss=0.016, mask Loss=0.11, ssim=0.89, lpips=0.16]Training progress:  42%|████▎     | 510/1200 [04:48<03:19,  3.47it/s, #pts=6736, Ll1 Loss=0.014, mask Loss=0.09, ssim=0.91, lpips=0.13]Training progress:  43%|████▎     | 520/1200 [04:48<02:27,  4.60it/s, #pts=6736, Ll1 Loss=0.014, mask Loss=0.09, ssim=0.91, lpips=0.13]Training progress:  43%|████▎     | 520/1200 [04:48<02:27,  4.60it/s, #pts=6736, Ll1 Loss=0.015, mask Loss=0.08, ssim=0.89, lpips=0.14]Training progress:  44%|████▍     | 530/1200 [04:48<01:50,  6.05it/s, #pts=6736, Ll1 Loss=0.015, mask Loss=0.08, ssim=0.89, lpips=0.14]Training progress:  44%|████▍     | 530/1200 [04:50<01:50,  6.05it/s, #pts=6736, Ll1 Loss=0.014, mask Loss=0.08, ssim=0.90, lpips=0.13]Training progress:  45%|████▌     | 540/1200 [04:50<01:39,  6.66it/s, #pts=6736, Ll1 Loss=0.014, mask Loss=0.08, ssim=0.90, lpips=0.13]Training progress:  45%|████▌     | 540/1200 [04:52<01:39,  6.66it/s, #pts=6736, Ll1 Loss=0.014, mask Loss=0.08, ssim=0.89, lpips=0.14]Training progress:  46%|████▌     | 550/1200 [04:52<01:55,  5.65it/s, #pts=6736, Ll1 Loss=0.014, mask Loss=0.08, ssim=0.89, lpips=0.14]Training progress:  46%|████▌     | 550/1200 [04:54<01:55,  5.65it/s, #pts=6736, Ll1 Loss=0.013, mask Loss=0.06, ssim=0.90, lpips=0.13]Training progress:  47%|████▋     | 560/1200 [04:54<02:06,  5.06it/s, #pts=6736, Ll1 Loss=0.013, mask Loss=0.06, ssim=0.90, lpips=0.13]Training progress:  47%|████▋     | 560/1200 [04:57<02:06,  5.06it/s, #pts=6736, Ll1 Loss=0.014, mask Loss=0.06, ssim=0.90, lpips=0.13]Training progress:  48%|████▊     | 570/1200 [04:57<02:13,  4.72it/s, #pts=6736, Ll1 Loss=0.014, mask Loss=0.06, ssim=0.90, lpips=0.13]Training progress:  48%|████▊     | 570/1200 [04:59<02:13,  4.72it/s, #pts=6736, Ll1 Loss=0.015, mask Loss=0.07, ssim=0.89, lpips=0.13]Training progress:  48%|████▊     | 580/1200 [04:59<02:17,  4.51it/s, #pts=6736, Ll1 Loss=0.015, mask Loss=0.07, ssim=0.89, lpips=0.13]Training progress:  48%|████▊     | 580/1200 [05:02<02:17,  4.51it/s, #pts=6736, Ll1 Loss=0.013, mask Loss=0.05, ssim=0.90, lpips=0.13]Training progress:  49%|████▉     | 590/1200 [05:02<02:19,  4.37it/s, #pts=6736, Ll1 Loss=0.013, mask Loss=0.05, ssim=0.90, lpips=0.13]Training progress:  49%|████▉     | 590/1200 [05:04<02:19,  4.37it/s, #pts=6736, Ll1 Loss=0.016, mask Loss=0.05, ssim=0.87, lpips=0.15]Training progress:  50%|█████     | 600/1200 [05:04<02:20,  4.28it/s, #pts=6736, Ll1 Loss=0.016, mask Loss=0.05, ssim=0.87, lpips=0.15]Training progress:  50%|█████     | 600/1200 [06:33<02:20,  4.28it/s, #pts=7881, Ll1 Loss=0.015, mask Loss=0.05, ssim=0.88, lpips=0.15]Training progress:  51%|█████     | 610/1200 [06:33<27:38,  2.81s/it, #pts=7881, Ll1 Loss=0.015, mask Loss=0.05, ssim=0.88, lpips=0.15]Training progress:  51%|█████     | 610/1200 [06:34<27:38,  2.81s/it, #pts=7881, Ll1 Loss=0.013, mask Loss=0.04, ssim=0.91, lpips=0.12]Training progress:  52%|█████▏    | 620/1200 [06:34<19:31,  2.02s/it, #pts=7881, Ll1 Loss=0.013, mask Loss=0.04, ssim=0.91, lpips=0.12]Training progress:  52%|█████▏    | 620/1200 [06:35<19:31,  2.02s/it, #pts=7881, Ll1 Loss=0.013, mask Loss=0.04, ssim=0.91, lpips=0.11]Training progress:  52%|█████▎    | 630/1200 [06:35<13:35,  1.43s/it, #pts=7881, Ll1 Loss=0.013, mask Loss=0.04, ssim=0.91, lpips=0.11]Training progress:  52%|█████▎    | 630/1200 [06:36<13:35,  1.43s/it, #pts=7881, Ll1 Loss=0.013, mask Loss=0.03, ssim=0.90, lpips=0.13]Training progress:  53%|█████▎    | 640/1200 [06:36<09:33,  1.02s/it, #pts=7881, Ll1 Loss=0.013, mask Loss=0.03, ssim=0.90, lpips=0.13]Training progress:  53%|█████▎    | 640/1200 [06:37<09:33,  1.02s/it, #pts=7881, Ll1 Loss=0.012, mask Loss=0.03, ssim=0.90, lpips=0.12]Training progress:  54%|█████▍    | 650/1200 [06:37<06:52,  1.33it/s, #pts=7881, Ll1 Loss=0.012, mask Loss=0.03, ssim=0.90, lpips=0.12]Training progress:  54%|█████▍    | 650/1200 [06:39<06:52,  1.33it/s, #pts=7881, Ll1 Loss=0.012, mask Loss=0.02, ssim=0.91, lpips=0.10]Training progress:  55%|█████▌    | 660/1200 [06:39<05:22,  1.67it/s, #pts=7881, Ll1 Loss=0.012, mask Loss=0.02, ssim=0.91, lpips=0.10]Training progress:  55%|█████▌    | 660/1200 [06:42<05:22,  1.67it/s, #pts=7881, Ll1 Loss=0.013, mask Loss=0.02, ssim=0.91, lpips=0.10]Training progress:  56%|█████▌    | 670/1200 [06:42<04:20,  2.04it/s, #pts=7881, Ll1 Loss=0.013, mask Loss=0.02, ssim=0.91, lpips=0.10]Training progress:  56%|█████▌    | 670/1200 [06:44<04:20,  2.04it/s, #pts=7881, Ll1 Loss=0.013, mask Loss=0.02, ssim=0.91, lpips=0.10]Training progress:  57%|█████▋    | 680/1200 [06:44<03:36,  2.41it/s, #pts=7881, Ll1 Loss=0.013, mask Loss=0.02, ssim=0.91, lpips=0.10]Training progress:  57%|█████▋    | 680/1200 [06:46<03:36,  2.41it/s, #pts=7881, Ll1 Loss=0.011, mask Loss=0.02, ssim=0.92, lpips=0.10]Training progress:  57%|█████▊    | 690/1200 [06:46<03:04,  2.77it/s, #pts=7881, Ll1 Loss=0.011, mask Loss=0.02, ssim=0.92, lpips=0.10]Training progress:  57%|█████▊    | 690/1200 [06:49<03:04,  2.77it/s, #pts=7881, Ll1 Loss=0.014, mask Loss=0.02, ssim=0.89, lpips=0.13]Training progress:  58%|█████▊    | 700/1200 [06:49<02:42,  3.09it/s, #pts=7881, Ll1 Loss=0.014, mask Loss=0.02, ssim=0.89, lpips=0.13]Training progress:  58%|█████▊    | 700/1200 [06:52<02:42,  3.09it/s, #pts=9373, Ll1 Loss=0.014, mask Loss=0.03, ssim=0.89, lpips=0.14]Training progress:  59%|█████▉    | 710/1200 [06:52<02:34,  3.18it/s, #pts=9373, Ll1 Loss=0.014, mask Loss=0.03, ssim=0.89, lpips=0.14]Training progress:  59%|█████▉    | 710/1200 [06:52<02:34,  3.18it/s, #pts=9373, Ll1 Loss=0.013, mask Loss=0.02, ssim=0.90, lpips=0.12]Training progress:  60%|██████    | 720/1200 [06:52<01:57,  4.08it/s, #pts=9373, Ll1 Loss=0.013, mask Loss=0.02, ssim=0.90, lpips=0.12]Training progress:  60%|██████    | 720/1200 [06:53<01:57,  4.08it/s, #pts=9373, Ll1 Loss=0.011, mask Loss=0.02, ssim=0.92, lpips=0.10]Training progress:  61%|██████    | 730/1200 [06:53<01:26,  5.44it/s, #pts=9373, Ll1 Loss=0.011, mask Loss=0.02, ssim=0.92, lpips=0.10]Training progress:  61%|██████    | 730/1200 [06:53<01:26,  5.44it/s, #pts=9373, Ll1 Loss=0.012, mask Loss=0.02, ssim=0.91, lpips=0.11]Training progress:  62%|██████▏   | 740/1200 [06:53<01:04,  7.11it/s, #pts=9373, Ll1 Loss=0.012, mask Loss=0.02, ssim=0.91, lpips=0.11]Training progress:  62%|██████▏   | 740/1200 [06:54<01:04,  7.11it/s, #pts=9373, Ll1 Loss=0.010, mask Loss=0.01, ssim=0.93, lpips=0.08]Training progress:  62%|██████▎   | 750/1200 [06:54<00:50,  8.87it/s, #pts=9373, Ll1 Loss=0.010, mask Loss=0.01, ssim=0.93, lpips=0.08]Training progress:  62%|██████▎   | 750/1200 [06:54<00:50,  8.87it/s, #pts=9373, Ll1 Loss=0.013, mask Loss=0.02, ssim=0.90, lpips=0.10]Training progress:  63%|██████▎   | 760/1200 [06:54<00:39, 11.18it/s, #pts=9373, Ll1 Loss=0.013, mask Loss=0.02, ssim=0.90, lpips=0.10]Training progress:  63%|██████▎   | 760/1200 [06:54<00:39, 11.18it/s, #pts=9373, Ll1 Loss=0.011, mask Loss=0.02, ssim=0.91, lpips=0.11]Training progress:  64%|██████▍   | 770/1200 [06:54<00:33, 12.99it/s, #pts=9373, Ll1 Loss=0.011, mask Loss=0.02, ssim=0.91, lpips=0.11]Training progress:  64%|██████▍   | 770/1200 [06:55<00:33, 12.99it/s, #pts=9373, Ll1 Loss=0.011, mask Loss=0.01, ssim=0.92, lpips=0.08]Training progress:  65%|██████▌   | 780/1200 [06:55<00:27, 15.50it/s, #pts=9373, Ll1 Loss=0.011, mask Loss=0.01, ssim=0.92, lpips=0.08]Training progress:  65%|██████▌   | 780/1200 [06:55<00:27, 15.50it/s, #pts=9373, Ll1 Loss=0.010, mask Loss=0.01, ssim=0.92, lpips=0.08]Training progress:  66%|██████▌   | 790/1200 [06:55<00:24, 16.77it/s, #pts=9373, Ll1 Loss=0.010, mask Loss=0.01, ssim=0.92, lpips=0.08]Training progress:  66%|██████▌   | 790/1200 [06:56<00:24, 16.77it/s, #pts=9373, Ll1 Loss=0.010, mask Loss=0.01, ssim=0.93, lpips=0.07]Training progress:  67%|██████▋   | 800/1200 [06:56<00:20, 19.15it/s, #pts=9373, Ll1 Loss=0.010, mask Loss=0.01, ssim=0.93, lpips=0.07]Training progress:  67%|██████▋   | 800/1200 [07:10<00:20, 19.15it/s, #pts=9373, Ll1 Loss=0.010, mask Loss=0.01, ssim=0.93, lpips=0.07]Training progress:  67%|██████▋   | 800/1200 [08:03<00:20, 19.15it/s, #pts=11211, Ll1 Loss=0.012, mask Loss=0.02, ssim=0.91, lpips=0.11]Training progress:  68%|██████▊   | 810/1200 [08:03<13:19,  2.05s/it, #pts=11211, Ll1 Loss=0.012, mask Loss=0.02, ssim=0.91, lpips=0.11]Training progress:  68%|██████▊   | 810/1200 [08:05<13:19,  2.05s/it, #pts=11211, Ll1 Loss=0.011, mask Loss=0.01, ssim=0.92, lpips=0.09]Training progress:  68%|██████▊   | 820/1200 [08:05<09:34,  1.51s/it, #pts=11211, Ll1 Loss=0.011, mask Loss=0.01, ssim=0.92, lpips=0.09]Training progress:  68%|██████▊   | 820/1200 [08:08<09:34,  1.51s/it, #pts=11211, Ll1 Loss=0.010, mask Loss=0.02, ssim=0.92, lpips=0.09]Training progress:  69%|██████▉   | 830/1200 [08:08<07:00,  1.14s/it, #pts=11211, Ll1 Loss=0.010, mask Loss=0.02, ssim=0.92, lpips=0.09]Training progress:  69%|██████▉   | 830/1200 [08:10<07:00,  1.14s/it, #pts=11211, Ll1 Loss=0.012, mask Loss=0.02, ssim=0.90, lpips=0.10]Training progress:  70%|███████   | 840/1200 [08:10<05:13,  1.15it/s, #pts=11211, Ll1 Loss=0.012, mask Loss=0.02, ssim=0.90, lpips=0.10]Training progress:  70%|███████   | 840/1200 [08:13<05:13,  1.15it/s, #pts=11211, Ll1 Loss=0.013, mask Loss=0.02, ssim=0.89, lpips=0.11]Training progress:  71%|███████   | 850/1200 [08:13<04:00,  1.46it/s, #pts=11211, Ll1 Loss=0.013, mask Loss=0.02, ssim=0.89, lpips=0.11]Training progress:  71%|███████   | 850/1200 [08:16<04:00,  1.46it/s, #pts=11211, Ll1 Loss=0.010, mask Loss=0.01, ssim=0.93, lpips=0.07]Training progress:  72%|███████▏  | 860/1200 [08:16<03:10,  1.79it/s, #pts=11211, Ll1 Loss=0.010, mask Loss=0.01, ssim=0.93, lpips=0.07]Training progress:  72%|███████▏  | 860/1200 [08:18<03:10,  1.79it/s, #pts=11211, Ll1 Loss=0.011, mask Loss=0.02, ssim=0.91, lpips=0.09]Training progress:  72%|███████▎  | 870/1200 [08:18<02:34,  2.14it/s, #pts=11211, Ll1 Loss=0.011, mask Loss=0.02, ssim=0.91, lpips=0.09]Training progress:  72%|███████▎  | 870/1200 [08:21<02:34,  2.14it/s, #pts=11211, Ll1 Loss=0.009, mask Loss=0.01, ssim=0.93, lpips=0.07]Training progress:  73%|███████▎  | 880/1200 [08:21<02:09,  2.46it/s, #pts=11211, Ll1 Loss=0.009, mask Loss=0.01, ssim=0.93, lpips=0.07]Training progress:  73%|███████▎  | 880/1200 [08:23<02:09,  2.46it/s, #pts=11211, Ll1 Loss=0.010, mask Loss=0.01, ssim=0.93, lpips=0.07]Training progress:  74%|███████▍  | 890/1200 [08:23<01:52,  2.76it/s, #pts=11211, Ll1 Loss=0.010, mask Loss=0.01, ssim=0.93, lpips=0.07]Training progress:  74%|███████▍  | 890/1200 [08:26<01:52,  2.76it/s, #pts=11211, Ll1 Loss=0.010, mask Loss=0.01, ssim=0.92, lpips=0.09]Training progress:  75%|███████▌  | 900/1200 [08:26<01:38,  3.04it/s, #pts=11211, Ll1 Loss=0.010, mask Loss=0.01, ssim=0.92, lpips=0.09]Training progress:  75%|███████▌  | 900/1200 [08:29<01:38,  3.04it/s, #pts=13296, Ll1 Loss=0.012, mask Loss=0.02, ssim=0.91, lpips=0.10]Training progress:  76%|███████▌  | 910/1200 [08:29<01:34,  3.08it/s, #pts=13296, Ll1 Loss=0.012, mask Loss=0.02, ssim=0.91, lpips=0.10]Training progress:  76%|███████▌  | 910/1200 [08:32<01:34,  3.08it/s, #pts=13296, Ll1 Loss=0.009, mask Loss=0.01, ssim=0.93, lpips=0.08]Training progress:  77%|███████▋  | 920/1200 [08:32<01:25,  3.28it/s, #pts=13296, Ll1 Loss=0.009, mask Loss=0.01, ssim=0.93, lpips=0.08]Training progress:  77%|███████▋  | 920/1200 [08:34<01:25,  3.28it/s, #pts=13296, Ll1 Loss=0.010, mask Loss=0.01, ssim=0.92, lpips=0.08]Training progress:  78%|███████▊  | 930/1200 [08:34<01:18,  3.44it/s, #pts=13296, Ll1 Loss=0.010, mask Loss=0.01, ssim=0.92, lpips=0.08]Training progress:  78%|███████▊  | 930/1200 [08:37<01:18,  3.44it/s, #pts=13296, Ll1 Loss=0.010, mask Loss=0.01, ssim=0.92, lpips=0.08]Training progress:  78%|███████▊  | 940/1200 [08:37<01:12,  3.57it/s, #pts=13296, Ll1 Loss=0.010, mask Loss=0.01, ssim=0.92, lpips=0.08]Training progress:  78%|███████▊  | 940/1200 [08:39<01:12,  3.57it/s, #pts=13296, Ll1 Loss=0.009, mask Loss=0.01, ssim=0.93, lpips=0.07]Training progress:  79%|███████▉  | 950/1200 [08:39<01:08,  3.65it/s, #pts=13296, Ll1 Loss=0.009, mask Loss=0.01, ssim=0.93, lpips=0.07]Training progress:  79%|███████▉  | 950/1200 [08:42<01:08,  3.65it/s, #pts=13296, Ll1 Loss=0.013, mask Loss=0.02, ssim=0.90, lpips=0.09]Training progress:  80%|████████  | 960/1200 [08:42<01:04,  3.72it/s, #pts=13296, Ll1 Loss=0.013, mask Loss=0.02, ssim=0.90, lpips=0.09]Training progress:  80%|████████  | 960/1200 [08:45<01:04,  3.72it/s, #pts=13296, Ll1 Loss=0.012, mask Loss=0.02, ssim=0.91, lpips=0.09]Training progress:  81%|████████  | 970/1200 [08:45<01:00,  3.78it/s, #pts=13296, Ll1 Loss=0.012, mask Loss=0.02, ssim=0.91, lpips=0.09]Training progress:  81%|████████  | 970/1200 [08:47<01:00,  3.78it/s, #pts=13296, Ll1 Loss=0.009, mask Loss=0.01, ssim=0.93, lpips=0.07]Training progress:  82%|████████▏ | 980/1200 [08:47<00:58,  3.77it/s, #pts=13296, Ll1 Loss=0.009, mask Loss=0.01, ssim=0.93, lpips=0.07]Training progress:  82%|████████▏ | 980/1200 [08:50<00:58,  3.77it/s, #pts=13296, Ll1 Loss=0.009, mask Loss=0.01, ssim=0.93, lpips=0.07]Training progress:  82%|████████▎ | 990/1200 [08:50<00:55,  3.79it/s, #pts=13296, Ll1 Loss=0.009, mask Loss=0.01, ssim=0.93, lpips=0.07]Training progress:  82%|████████▎ | 990/1200 [08:52<00:55,  3.79it/s, #pts=13296, Ll1 Loss=0.011, mask Loss=0.01, ssim=0.91, lpips=0.09]Training progress:  83%|████████▎ | 1000/1200 [08:52<00:52,  3.83it/s, #pts=13296, Ll1 Loss=0.011, mask Loss=0.01, ssim=0.91, lpips=0.09]Training progress:  83%|████████▎ | 1000/1200 [10:35<00:52,  3.83it/s, #pts=13296, Ll1 Loss=0.011, mask Loss=0.01, ssim=0.92, lpips=0.08]Training progress:  84%|████████▍ | 1010/1200 [10:35<10:18,  3.25s/it, #pts=13296, Ll1 Loss=0.011, mask Loss=0.01, ssim=0.92, lpips=0.08]Training progress:  84%|████████▍ | 1010/1200 [10:37<10:18,  3.25s/it, #pts=13296, Ll1 Loss=0.010, mask Loss=0.01, ssim=0.93, lpips=0.07]Training progress:  85%|████████▌ | 1020/1200 [10:37<07:02,  2.35s/it, #pts=13296, Ll1 Loss=0.010, mask Loss=0.01, ssim=0.93, lpips=0.07]Training progress:  85%|████████▌ | 1020/1200 [10:40<07:02,  2.35s/it, #pts=13296, Ll1 Loss=0.009, mask Loss=0.01, ssim=0.93, lpips=0.07]Training progress:  86%|████████▌ | 1030/1200 [10:40<04:51,  1.72s/it, #pts=13296, Ll1 Loss=0.009, mask Loss=0.01, ssim=0.93, lpips=0.07]Training progress:  86%|████████▌ | 1030/1200 [10:42<04:51,  1.72s/it, #pts=13296, Ll1 Loss=0.011, mask Loss=0.01, ssim=0.91, lpips=0.08]Training progress:  87%|████████▋ | 1040/1200 [10:42<03:23,  1.27s/it, #pts=13296, Ll1 Loss=0.011, mask Loss=0.01, ssim=0.91, lpips=0.08]Training progress:  87%|████████▋ | 1040/1200 [10:44<03:23,  1.27s/it, #pts=13296, Ll1 Loss=0.010, mask Loss=0.01, ssim=0.93, lpips=0.07]Training progress:  88%|████████▊ | 1050/1200 [10:44<02:24,  1.04it/s, #pts=13296, Ll1 Loss=0.010, mask Loss=0.01, ssim=0.93, lpips=0.07]Training progress:  88%|████████▊ | 1050/1200 [10:47<02:24,  1.04it/s, #pts=13296, Ll1 Loss=0.008, mask Loss=0.01, ssim=0.95, lpips=0.05]Training progress:  88%|████████▊ | 1060/1200 [10:47<01:44,  1.34it/s, #pts=13296, Ll1 Loss=0.008, mask Loss=0.01, ssim=0.95, lpips=0.05]Training progress:  88%|████████▊ | 1060/1200 [10:49<01:44,  1.34it/s, #pts=13296, Ll1 Loss=0.012, mask Loss=0.02, ssim=0.90, lpips=0.08]Training progress:  89%|████████▉ | 1070/1200 [10:49<01:17,  1.67it/s, #pts=13296, Ll1 Loss=0.012, mask Loss=0.02, ssim=0.90, lpips=0.08]Training progress:  89%|████████▉ | 1070/1200 [10:52<01:17,  1.67it/s, #pts=13296, Ll1 Loss=0.011, mask Loss=0.02, ssim=0.91, lpips=0.08]Training progress:  90%|█████████ | 1080/1200 [10:52<00:58,  2.04it/s, #pts=13296, Ll1 Loss=0.011, mask Loss=0.02, ssim=0.91, lpips=0.08]Training progress:  90%|█████████ | 1080/1200 [10:54<00:58,  2.04it/s, #pts=13296, Ll1 Loss=0.008, mask Loss=0.01, ssim=0.94, lpips=0.05]Training progress:  91%|█████████ | 1090/1200 [10:54<00:45,  2.41it/s, #pts=13296, Ll1 Loss=0.008, mask Loss=0.01, ssim=0.94, lpips=0.05]Training progress:  91%|█████████ | 1090/1200 [10:56<00:45,  2.41it/s, #pts=13296, Ll1 Loss=0.009, mask Loss=0.01, ssim=0.93, lpips=0.06]Training progress:  92%|█████████▏| 1100/1200 [10:56<00:36,  2.76it/s, #pts=13296, Ll1 Loss=0.009, mask Loss=0.01, ssim=0.93, lpips=0.06]Training progress:  92%|█████████▏| 1100/1200 [10:59<00:36,  2.76it/s, #pts=13296, Ll1 Loss=0.010, mask Loss=0.01, ssim=0.93, lpips=0.07]Training progress:  92%|█████████▎| 1110/1200 [10:59<00:29,  3.05it/s, #pts=13296, Ll1 Loss=0.010, mask Loss=0.01, ssim=0.93, lpips=0.07]Training progress:  92%|█████████▎| 1110/1200 [11:01<00:29,  3.05it/s, #pts=13296, Ll1 Loss=0.010, mask Loss=0.01, ssim=0.93, lpips=0.06]Training progress:  93%|█████████▎| 1120/1200 [11:01<00:23,  3.34it/s, #pts=13296, Ll1 Loss=0.010, mask Loss=0.01, ssim=0.93, lpips=0.06]Training progress:  93%|█████████▎| 1120/1200 [11:04<00:23,  3.34it/s, #pts=13296, Ll1 Loss=0.010, mask Loss=0.01, ssim=0.93, lpips=0.07]Training progress:  94%|█████████▍| 1130/1200 [11:04<00:19,  3.51it/s, #pts=13296, Ll1 Loss=0.010, mask Loss=0.01, ssim=0.93, lpips=0.07]Training progress:  94%|█████████▍| 1130/1200 [11:06<00:19,  3.51it/s, #pts=13296, Ll1 Loss=0.011, mask Loss=0.01, ssim=0.92, lpips=0.07]Training progress:  95%|█████████▌| 1140/1200 [11:06<00:16,  3.66it/s, #pts=13296, Ll1 Loss=0.011, mask Loss=0.01, ssim=0.92, lpips=0.07]Training progress:  95%|█████████▌| 1140/1200 [11:09<00:16,  3.66it/s, #pts=13296, Ll1 Loss=0.008, mask Loss=0.01, ssim=0.94, lpips=0.05]Training progress:  96%|█████████▌| 1150/1200 [11:09<00:13,  3.77it/s, #pts=13296, Ll1 Loss=0.008, mask Loss=0.01, ssim=0.94, lpips=0.05]Training progress:  96%|█████████▌| 1150/1200 [11:11<00:13,  3.77it/s, #pts=13296, Ll1 Loss=0.010, mask Loss=0.01, ssim=0.93, lpips=0.07]Training progress:  97%|█████████▋| 1160/1200 [11:11<00:10,  3.87it/s, #pts=13296, Ll1 Loss=0.010, mask Loss=0.01, ssim=0.93, lpips=0.07]Training progress:  97%|█████████▋| 1160/1200 [11:13<00:10,  3.87it/s, #pts=13296, Ll1 Loss=0.010, mask Loss=0.01, ssim=0.92, lpips=0.07]Training progress:  98%|█████████▊| 1170/1200 [11:13<00:07,  3.97it/s, #pts=13296, Ll1 Loss=0.010, mask Loss=0.01, ssim=0.92, lpips=0.07]Training progress:  98%|█████████▊| 1170/1200 [11:16<00:07,  3.97it/s, #pts=13296, Ll1 Loss=0.010, mask Loss=0.01, ssim=0.92, lpips=0.07]Training progress:  98%|█████████▊| 1180/1200 [11:16<00:04,  4.02it/s, #pts=13296, Ll1 Loss=0.010, mask Loss=0.01, ssim=0.92, lpips=0.07]Training progress:  98%|█████████▊| 1180/1200 [11:18<00:04,  4.02it/s, #pts=13296, Ll1 Loss=0.009, mask Loss=0.01, ssim=0.94, lpips=0.06]Training progress:  99%|█████████▉| 1190/1200 [11:18<00:02,  4.06it/s, #pts=13296, Ll1 Loss=0.009, mask Loss=0.01, ssim=0.94, lpips=0.06]Training progress:  99%|█████████▉| 1190/1200 [11:21<00:02,  4.06it/s, #pts=13296, Ll1 Loss=0.011, mask Loss=0.01, ssim=0.91, lpips=0.08]Training progress: 100%|██████████| 1200/1200 [11:21<00:00,  4.08it/s, #pts=13296, Ll1 Loss=0.011, mask Loss=0.01, ssim=0.91, lpips=0.08]Training progress: 100%|██████████| 1200/1200 [11:21<00:00,  1.76it/s, #pts=13296, Ll1 Loss=0.011, mask Loss=0.01, ssim=0.91, lpips=0.08][Elapsed time]:  47.2226996421814 [11/12 22:33:59]
+
+[ITER 200] Evaluating test #374: L1 0.0046770911374911265 PSNR 32.346650873276 SSIM 0.9626231588781836 LPIPS 0.05186445349677998 [11/12 22:35:04]
+
+[ITER 200] Evaluating train #100: L1 0.0036522514373064042 PSNR 33.75478673934936 SSIM 0.9698593556880951 LPIPS 0.04315385792404413 [11/12 22:35:21]
+
+[ITER 200] Saving Checkpoint [11/12 22:35:21]
+[Elapsed time]:  95.70986318588257 [11/12 22:36:10]
+
+[ITER 400] Evaluating test #374: L1 0.004278017732782917 PSNR 32.95387550088811 SSIM 0.9647810502167053 LPIPS 0.04640409317524994 [11/12 22:37:13]
+
+[ITER 400] Evaluating train #100: L1 0.0029874057578854266 PSNR 35.04187671661377 SSIM 0.9742148703336716 LPIPS 0.03543648889288306 [11/12 22:37:33]
+
+[ITER 400] Saving Checkpoint [11/12 22:37:33]
+[kl clone]:  50 [11/12 22:37:58]
+[kl split]:  1139 [11/12 22:37:58]
+[kl merge]:  107 [11/12 22:37:58]
+total points num:  8020 prune num:  1284 [11/12 22:37:58]
+[Elapsed time]:  138.14185786247253 [11/12 22:38:16]
+
+[ITER 600] Evaluating test #374: L1 0.003983458976590019 PSNR 33.41990772798099 SSIM 0.9660163027717468 LPIPS 0.04172380368180453 [11/12 22:39:21]
+
+[ITER 600] Evaluating train #100: L1 0.0026712070731446146 PSNR 35.87462203979492 SSIM 0.9764770179986954 LPIPS 0.030276210512965918 [11/12 22:39:41]
+[kl clone]:  149 [11/12 22:39:41]
+[kl split]:  1352 [11/12 22:39:41]
+[kl merge]:  34 [11/12 22:39:41]
+total points num:  8214 prune num:  333 [11/12 22:39:41]
+
+[ITER 600] Saving Checkpoint [11/12 22:39:42]
+[kl clone]:  324 [11/12 22:40:00]
+[kl split]:  1467 [11/12 22:40:00]
+[kl merge]:  22 [11/12 22:40:00]
+total points num:  9654 prune num:  281 [11/12 22:40:01]
+[Elapsed time]:  163.68714141845703 [11/12 22:40:07]
+
+[ITER 800] Evaluating test #374: L1 0.0035676639832127937 PSNR 33.800405272825515 SSIM 0.9687881214733429 LPIPS 0.03405699122418216 [11/12 22:40:50]
+
+[ITER 800] Evaluating train #100: L1 0.002175678501371294 PSNR 36.93196144104004 SSIM 0.9808728301525116 LPIPS 0.021816533487290145 [11/12 22:41:11]
+[kl clone]:  579 [11/12 22:41:11]
+[kl split]:  1532 [11/12 22:41:11]
+[kl merge]:  13 [11/12 22:41:12]
+total points num:  11473 prune num:  262 [11/12 22:41:12]
+
+[ITER 800] Saving Checkpoint [11/12 22:41:12]
+[kl clone]:  819 [11/12 22:41:38]
+[kl split]:  1494 [11/12 22:41:38]
+[kl merge]:  27 [11/12 22:41:38]
+total points num:  13509 prune num:  213 [11/12 22:41:38]
+[Elapsed time]:  215.2507963180542 [11/12 22:42:04]
+
+[ITER 1000] Evaluating test #374: L1 0.0035487598855357197 PSNR 33.66659043561966 SSIM 0.9687975882527662 LPIPS 0.030010407421996885 [11/12 22:43:21]
+
+[ITER 1000] Evaluating train #100: L1 0.0020202607091050597 PSNR 37.20772956848145 SSIM 0.9822669667005539 LPIPS 0.017898112535476685 [11/12 22:43:44]
+
+[ITER 1000] Saving Checkpoint [11/12 22:43:44]
+[Elapsed time]:  262.5611312389374 [11/12 22:44:32]
+
+[ITER 1200] Evaluating test #374: L1 0.0035030658230469384 PSNR 33.746972191142525 SSIM 0.9692108331517102 LPIPS 0.02872047991178093 [11/12 22:44:59]
+
+[ITER 1200] Evaluating train #100: L1 0.001818698663264513 PSNR 38.05824630737305 SSIM 0.9841458928585053 LPIPS 0.015412233676761389 [11/12 22:45:19]
+
+[ITER 1200] Saving Gaussians [11/12 22:45:19]
+
+[ITER 1200] Saving Checkpoint [11/12 22:45:19]
+
+Training complete. [11/12 22:45:19]
+
+--- train.3 Compute cost (rubric: peak VRAM, GPU-hours)
+   GPU                                  NVIDIA RTX 6000 Ada Generation
+   wall-clock time                      781.7 s = 13.03 min (incl. data loading and 6 evaluations)
+   pure training time (GauHuman timer)  262.6 s (optimisation only - compare with the paper)
+   GPU-hours                            0.2171
+   peak VRAM allocated / reserved       1.25 / 1.64 GB (PyTorch)
+   peak VRAM of this process (nvidia-smi) 2.03 GB (970 samples)
+   whole-GPU memory, all users (context) 45.47 GB on GPU 0
+   [PASS] within the 16 GB free-GPU budget  (this process only; other programs on a shared GPU are not counted)
+
+--- train.4 Output model
+   canonical model                      /home/debopriya/3D_ComputerVision_Project2/GauHuman/output/zju_mocap_refine/my_386_100_pose_correction_lbs_offset_split_clone_merge_prune/point_cloud/iteration_1200/point_cloud.ply
+   number of Gaussians                  13,296
+   [PASS] at most 200,000 Gaussians (Task 1)
+
+--- train.5 Metrics printed by GauHuman at the last iteration
+   test (374 images)                    PSNR 33.746972191142525  SSIM 0.9692108331517102  LPIPS 0.02872047991178093
+   train (100 images)                   PSNR 38.05824630737305  SSIM 0.9841458928585053  LPIPS 0.015412233676761389
+   [PASS] test metrics found
+
+--- train.6 Training curves
+   saved                                /home/debopriya/3D_ComputerVision_Project2/results/task1/my_386/fig_training_curves.png
+   saved                                /home/debopriya/3D_ComputerVision_Project2/results/task1/my_386/training_curves.csv
+   loss points / densify steps / evaluations 1200 / 5 / 12
+   saved                                /home/debopriya/3D_ComputerVision_Project2/results/task1/my_386/train_stats.json
+
+
+STEP train PASSED - go to --step eval.
+
+==============================================================================
+STEP eval: Held-out views of my_386: quality and speed
+==============================================================================
+
+--- eval.1 GauHuman render.py (official protocol)
+   command (from GauHuman/)             python render.py -m output/zju_mocap_refine/my_386_100_pose_correction_lbs_offset_split_clone_merge_prune --motion_offset_flag --smpl_type smpl --actor_gender neutral --iteration 1200 --skip_train
+/home/debopriya/miniconda3/envs/gauhuman/lib/python3.8/site-packages/torchvision/models/_utils.py:208: UserWarning: The parameter 'pretrained' is deprecated since 0.13 and may be removed in the future, please use 'weights' instead.
+  warnings.warn(
+/home/debopriya/miniconda3/envs/gauhuman/lib/python3.8/site-packages/torchvision/models/_utils.py:223: UserWarning: Arguments other than a weight enum or `None` for 'weights' are deprecated since 0.13 and may be removed in the future. The current behavior is equivalent to passing `weights=VGG16_Weights.IMAGENET1K_V1`. You can also use `weights=VGG16_Weights.DEFAULT` to get the most up-to-date weights.
+  warnings.warn(msg)
+Setting up [LPIPS] perceptual loss: trunk [vgg], v[0.1], spatial [off]
+Loading model from: /home/debopriya/miniconda3/envs/gauhuman/lib/python3.8/site-packages/lpips/weights/v0.1/vgg.pth
+Looking for config file in output/zju_mocap_refine/my_386_100_pose_correction_lbs_offset_split_clone_merge_prune/cfg_args
+Config file found: output/zju_mocap_refine/my_386_100_pose_correction_lbs_offset_split_clone_merge_prune/cfg_args
+Rendering output/zju_mocap_refine/my_386_100_pose_correction_lbs_offset_split_clone_merge_prune
+Loading trained model at iteration 1200 [11/12 22:45:24]
+Found annots.json file, assuming ZJU_MoCap_refine data set! [11/12 22:45:24]
+Reading Training Transforms [11/12 22:45:24]
+Reading Test Transforms [11/12 22:45:29]
+Loading Training Cameras [11/12 22:45:49]
+Loading Test Cameras [11/12 22:45:53]
+Rendering progress:   0%|          | 0/374 [00:00<?, ?it/s]Rendering progress:   1%|▏         | 5/374 [00:00<00:07, 49.57it/s]Rendering progress:   4%|▎         | 14/374 [00:00<00:05, 68.58it/s]Rendering progress:   6%|▌         | 23/374 [00:00<00:04, 74.17it/s]Rendering progress:   9%|▊         | 32/374 [00:00<00:04, 76.70it/s]Rendering progress:  11%|█         | 41/374 [00:00<00:04, 78.11it/s]Rendering progress:  13%|█▎        | 50/374 [00:00<00:04, 78.90it/s]Rendering progress:  16%|█▌        | 59/374 [00:00<00:03, 79.42it/s]Rendering progress:  18%|█▊        | 68/374 [00:00<00:03, 79.77it/s]Rendering progress:  20%|██        | 76/374 [00:00<00:03, 79.41it/s]Rendering progress:  22%|██▏       | 84/374 [00:01<00:03, 79.22it/s]Rendering progress:  25%|██▍       | 93/374 [00:01<00:03, 79.63it/s]Rendering progress:  27%|██▋       | 102/374 [00:01<00:03, 79.87it/s]Rendering progress:  30%|██▉       | 111/374 [00:01<00:03, 81.93it/s]Rendering progress:  32%|███▏      | 120/374 [00:01<00:03, 81.44it/s]Rendering progress:  34%|███▍      | 129/374 [00:01<00:03, 80.98it/s]Rendering progress:  37%|███▋      | 138/374 [00:01<00:02, 80.80it/s]Rendering progress:  39%|███▉      | 147/374 [00:01<00:02, 80.59it/s]Rendering progress:  42%|████▏     | 156/374 [00:01<00:02, 80.42it/s]Rendering progress:  44%|████▍     | 165/374 [00:02<00:02, 79.85it/s]Rendering progress:  46%|████▋     | 173/374 [00:02<00:02, 79.85it/s]Rendering progress:  49%|████▊     | 182/374 [00:02<00:02, 79.92it/s]Rendering progress:  51%|█████     | 191/374 [00:02<00:02, 80.04it/s]Rendering progress:  53%|█████▎    | 200/374 [00:02<00:02, 80.19it/s]Rendering progress:  56%|█████▌    | 209/374 [00:02<00:02, 80.26it/s]Rendering progress:  58%|█████▊    | 218/374 [00:02<00:01, 80.24it/s]Rendering progress:  61%|██████    | 227/374 [00:02<00:01, 80.31it/s]Rendering progress:  63%|██████▎   | 236/374 [00:02<00:01, 80.36it/s]Rendering progress:  66%|██████▌   | 245/374 [00:03<00:01, 80.38it/s]Rendering progress:  68%|██████▊   | 254/374 [00:03<00:01, 80.39it/s]Rendering progress:  70%|███████   | 263/374 [00:03<00:01, 80.32it/s]Rendering progress:  73%|███████▎  | 272/374 [00:03<00:01, 80.29it/s]Rendering progress:  75%|███████▌  | 281/374 [00:03<00:01, 80.42it/s]Rendering progress:  78%|███████▊  | 290/374 [00:03<00:01, 80.45it/s]Rendering progress:  80%|███████▉  | 299/374 [00:03<00:00, 80.44it/s]Rendering progress:  82%|████████▏ | 308/374 [00:03<00:00, 79.52it/s]Rendering progress:  85%|████████▌ | 318/374 [00:03<00:00, 83.31it/s]Rendering progress:  88%|████████▊ | 328/374 [00:04<00:00, 85.63it/s]Rendering progress:  90%|█████████ | 338/374 [00:04<00:00, 88.49it/s]Rendering progress:  93%|█████████▎| 348/374 [00:04<00:00, 89.74it/s]Rendering progress:  96%|█████████▌| 358/374 [00:04<00:00, 90.03it/s]Rendering progress:  98%|█████████▊| 368/374 [00:04<00:00, 90.13it/s]Rendering progress: 100%|██████████| 374/374 [00:04<00:00, 81.48it/s]Elapsed time:  1.7719497680664062  FPS:  211.06693132058575 [11/12 22:46:09]
+
+[ITER 1200] Evaluating test #374: PSNR 33.74697266032989 SSIM 0.9692108306017788 LPIPS 0.028720466992792917 [11/12 22:46:27]
+   PSNR / SSIM / LPIPS                  33.74697266032989 / 0.9692108306017788 / 0.028720466992792917
+   LPIPS* (x1000, as in papers)         28.72
+   FPS printed by render.py             211.06693132058575 (timed without GPU sync: optimistic)
+
+--- eval.2 Re-check from the saved PNGs (per image, per camera, person bounding box)
+Setting up [LPIPS] perceptual loss: trunk [vgg], v[0.1], spatial [off]
+Loading model from: /home/debopriya/miniconda3/envs/gauhuman/lib/python3.8/site-packages/lpips/weights/v0.1/vgg.pth
+   renders / ground truth               374 / 374
+   full image  PSNR / SSIM / LPIPS      33.75 / 0.9692 / 0.0287
+   person bbox PSNR / SSIM / LPIPS      25.01 / 0.7688 / 0.1910
+   LPIPS with [-1,1] input              0.0320 (report GauHuman's value; mention this one)
+   saved                                /home/debopriya/3D_ComputerVision_Project2/results/task1/my_386/per_image_metrics.csv
+   [PASS] all 374 test images scored
+   [PASS] re-check matches render.py within 0.3 dB
+   saved                                fig_psnr_per_camera.png, fig_test_views.png
+
+--- eval.3 Rendering speed with GPU synchronisation
+Loading trained model at iteration 1200
+Found annots.json file, assuming ZJU_MoCap_refine data set!
+Reading Training Transforms
+Reading Test Transforms
+Loading Training Cameras
+Loading Test Cameras
+   resolution                           512 x 512
+   FPS raster only (cached transforms)  336.2
+   FPS full (pose MLP + LBS + raster)   6.8
+   [FAIL] real-time (>= 30 FPS, full pipeline)
+   saved                                /home/debopriya/3D_ComputerVision_Project2/results/task1/my_386/eval_stats.json
+
+
+STEP eval PASSED - go to --step canonical.
+
+==============================================================================
+STEP canonical: The learned canonical Gaussians of my_386
+==============================================================================
+
+--- canonical.1 Load point_cloud.ply
+   file                                 /home/debopriya/3D_ComputerVision_Project2/GauHuman/output/zju_mocap_refine/my_386_100_pose_correction_lbs_offset_split_clone_merge_prune/point_cloud/iteration_1200/point_cloud.ply (3.30 MB)
+   attributes per Gaussian              62: x, y, z, nx, ny, nz, f_dc_0, ...
+   number of Gaussians                  13,296
+   SH degree                            3 -> colour c_i has 48 numbers
+   [PASS] at most 200,000 Gaussians
+
+--- canonical.2 Parameters as the renderer uses them
+   mu extent                            [1.64, 1.52, 0.34] m
+   alpha                                median 0.086; 38.4% nearly transparent
+   largest axis of Sigma                median 10.8 mm, 95th pct 26.0 mm
+   anisotropy (max/min axis)            median 3.6, 95th pct 18.9
+   mean colour (SH DC -> RGB)           [0.284, 0.365, 0.292]
+
+--- canonical.3 Distance from the canonical SMPL body
+   distance to nearest SMPL vertex      median 1.6 cm, 95th pct 4.0 cm
+   Gaussians > 5 cm from the body       1.0% (clothing, hair or floaters)
+   saved                                /home/debopriya/3D_ComputerVision_Project2/results/task1/my_386/fig_canonical_stats.png
+
+--- canonical.4 Exports
+   canonical_points_rgb.ply             8,189 coloured points (MeshLab / CloudCompare)
+   canonical_gaussians_3dgs.ply         full model in standard 3DGS format (any 3DGS viewer)
+
+--- canonical.5 360-degree turntable of the canonical model (GPU)
+Loading trained model at iteration 1200
+Found annots.json file, assuming ZJU_MoCap_refine data set!
+Reading Training Transforms
+Reading Test Transforms
+Loading Training Cameras
+Loading Test Cameras
+   saved                                canonical_turntable.gif, fig_canonical_turntable.png
+   saved                                /home/debopriya/3D_ComputerVision_Project2/results/task1/my_386/canonical_stats.json
+
+STEP canonical PASSED - go to --step summary.
+
+==============================================================================
+STEP summary: Results over all finished subjects
+==============================================================================
+
+--- summary.1 Per subject
+   subject      PSNR    SSIM  LPIPS*   #Gauss    min   VRAM    FPS
+   my_377      32.24  0.9758   18.79    12542   4.17   2.13   49.3
+   my_386      33.75  0.9692   28.72    13296   4.38   2.03    6.8
+   mean (2)    32.99  0.9725   23.75    12919   4.27   2.08   28.1
+
+--- summary.2 Against the GauHuman paper (6-subject average)
+   comparable with paper                no - missing ['my_387', 'my_392', 'my_393', 'my_394']
+   psnr                                 ours 32.99   paper 31.34   diff +1.652
+   ssim                                 ours 0.9725   paper 0.9647   diff +0.007814
+   lpips_x1000                          ours 23.75   paper 30.51   diff -6.755
+   num_gaussians                        ours 1.292e+04   paper 11800   diff +1119
+   saved                                /home/debopriya/3D_ComputerVision_Project2/results/task1/summary.csv, summary.md
+
+STEP summary PASSED - paste summary.md into the report's Baseline section.

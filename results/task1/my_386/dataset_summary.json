@@ -1,0 +1,14 @@
+{
+  "cameras": 23,
+  "frames": 646,
+  "n_train": 100,
+  "n_test": 374,
+  "n_novel": 115,
+  "image_shape": [
+    1024,
+    1024,
+    3
+  ],
+  "foreground_fraction": 0.06373786926269531,
+  "smpl_on_mask_fraction": 0.8872278664731494
+}

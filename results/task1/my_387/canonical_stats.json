@@ -1,0 +1,15 @@
+{
+  "subject": "my_387",
+  "num_gaussians": 9978,
+  "under_200k": true,
+  "sh_degree": 3,
+  "opacity_median": 0.14408817887306213,
+  "frac_transparent": 0.33523752254960915,
+  "scale_max_median_mm": 11.856386438012123,
+  "anisotropy_median": 2.64652943611145,
+  "anisotropy_p95": 13.225117778778074,
+  "dist_to_smpl_median_cm": 1.4456091802398974,
+  "dist_to_smpl_p95_cm": 4.006200800396181,
+  "frac_beyond_5cm": 0.013830426939266387,
+  "turntable_views": 24
+}

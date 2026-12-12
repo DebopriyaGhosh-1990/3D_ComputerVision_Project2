@@ -1,0 +1,72 @@
+{
+  "archive": "/mnt/prof-sushree/debopriya/3D_ComputerVision_Project2/my_377.tar.gz",
+  "files": 125343,
+  "uncompressed_bytes": 31170901110,
+  "folders": {
+    "my_377": {
+      "files": 10,
+      "bytes": 10363260,
+      "example": "my_377/intri.yml"
+    },
+    "my_377/easymocap": {
+      "files": 64819,
+      "bytes": 3317679638,
+      "example": "my_377/easymocap/intri.yml"
+    },
+    "my_377/lbs": {
+      "files": 626,
+      "bytes": 4390470716,
+      "example": "my_377/lbs/joints.npy"
+    },
+    "my_377/smpl_vertices": {
+      "files": 617,
+      "bytes": 51092536,
+      "example": "my_377/smpl_vertices/254.npy"
+    },
+    "my_377/normal": {
+      "files": 14191,
+      "bytes": 16762560553,
+      "example": "my_377/normal/08/000171.jpg"
+    },
+    "my_377/schp": {
+      "files": 14191,
+      "bytes": 75253621,
+      "example": "my_377/schp/08/000274.png"
+    },
+    "my_377/vertices": {
+      "files": 617,
+      "bytes": 51092536,
+      "example": "my_377/vertices/254.npy"
+    },
+    "my_377/smpl_params": {
+      "files": 617,
+      "bytes": 542343,
+      "example": "my_377/smpl_params/254.npy"
+    },
+    "my_377/params": {
+      "files": 617,
+      "bytes": 557151,
+      "example": "my_377/params/254.npy"
+    },
+    "my_377/smpl_lbs": {
+      "files": 626,
+      "bytes": 4729384608,
+      "example": "my_377/smpl_lbs/joints.npy"
+    },
+    "my_377/colmap": {
+      "files": 30,
+      "bytes": 81835371,
+      "example": "my_377/colmap/intri.yml"
+    },
+    "my_377/images": {
+      "files": 14191,
+      "bytes": 1609916340,
+      "example": "my_377/images/08/000171.jpg"
+    },
+    "my_377/mask": {
+      "files": 14191,
+      "bytes": 90152437,
+      "example": "my_377/mask/08/000274.png"
+    }
+  }
+}

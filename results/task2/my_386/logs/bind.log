@@ -1,0 +1,39 @@
+nohup: ignoring input
+
+==============================================================================
+STEP bind: Build the explicit rig of my_386 from its Task 1 model
+==============================================================================
+
+--- bind.1 Input: Task 1 model
+   canonical Gaussians                  /home/debopriya/3D_ComputerVision_Project2/GauHuman/output/zju_mocap_refine/my_386_100_pose_correction_lbs_offset_split_clone_merge_prune/point_cloud/iteration_1200/point_cloud.ply
+   [PASS] Task 1 model exists
+Loading trained model at iteration 1200
+Found annots.json file, assuming ZJU_MoCap_refine data set!
+Reading Training Transforms
+Reading Test Transforms
+Loading Training Cameras
+Loading Test Cameras
+   number of Gaussians N                13,296
+   skeleton                             24 SMPL joints, root = pelvis
+   learned networks used                lweight_offset_decoder (weight correction), pose_decoder (pose correction)
+
+--- bind.2 Skinning weights w (N x 24)
+   [PASS] weights >= 0 and sum to 1 for every Gaussian  (max |sum-1| = 1.8e-07)
+   bones influencing a Gaussian (w > 0.05) mean 1.75, max 4
+   |learned w - SMPL nearest-vertex w|  mean 0.187 (L1 per Gaussian)
+   dominant bone changed by learned offset 10.3% of Gaussians
+   Gaussians per dominant bone (top 6)  pelvis:2304, spine3:1803, head:1563, R_shoulder:692, L_shoulder:620, R_knee:525
+   Gaussians blending upper arm + forearm 156 (the elbow zone used in the stress test)
+
+--- bind.3 Rest pose (T-pose) geometry
+   rest-pose Gaussians extent           [1.57, 1.71, 0.39] m
+   joint positions (rest)               (24, 3), pelvis [-0.004, -0.255, 0.045] m
+   det(canonical->rest linear part)     min 1.000, median 1.000, max 1.352
+   [PASS] canonical->rest transform is invertible everywhere
+
+--- bind.4 Save the rig and figures
+   saved                                rig.pt (for the next steps), rig.npz (portable: numpy arrays)
+   saved                                fig_rig_weights.png, fig_rig_weight_stats.png
+   saved                                /home/debopriya/3D_ComputerVision_Project2/results/task2/my_386/rig_summary.json
+
+STEP bind PASSED - go to --step verify.

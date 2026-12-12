@@ -1,0 +1,23 @@
+{
+  "python": "3.8.20",
+  "platform": "Linux-4.18.0-553.92.1.el8_10.x86_64-x86_64-with-glibc2.17",
+  "nvcc": "Cuda compilation tools, release 11.8, V11.8.89",
+  "nvidia_smi": "NVIDIA RTX 6000 Ada Generation, 49140 MiB, 590.48.01, 8.9\nNVIDIA RTX 6000 Ada Generation, 49140 MiB, 590.48.01, 8.9\nNVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition, 97887 MiB, 590.48.01, 12.0",
+  "torch": "2.0.0+cu118",
+  "torch_cuda": "11.8",
+  "gpu": "NVIDIA RTX 6000 Ada Generation",
+  "gpu_memory_GB": 50.87,
+  "compute_capability": "8.9",
+  "pkg_numpy": "1.23.5",
+  "pkg_scipy": "1.10.1",
+  "pkg_cv2": "4.8.1",
+  "pkg_imageio": "2.35.1",
+  "pkg_PIL": "10.4.0",
+  "pkg_plyfile": "ok",
+  "pkg_lpips": "ok",
+  "pkg_h5py": "3.11.0",
+  "pkg_matplotlib": "3.7.5",
+  "pkg_tqdm": "4.70.1",
+  "knn": "PyTorch fallback (GauHuman/knn_cuda.py)",
+  "all_pass": true
+}

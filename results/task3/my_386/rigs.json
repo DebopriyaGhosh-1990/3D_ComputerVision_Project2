@@ -1,0 +1,57 @@
+{
+  "subject": "my_386",
+  "smooth_k": 8,
+  "smooth_sigma_m": 0.013685827143490314,
+  "weight_change_l1_mean": 0.04368335381150246,
+  "dominant_bone_changed_frac": 0.02384175732731819,
+  "variants": [
+    {
+      "variant": "gauhuman",
+      "label": "GauHuman baseline (LBS)",
+      "canonical_err_mm": 0.0002980232238769531,
+      "det_min": 0.9999992847442627,
+      "det_median": 1.0000003576278687,
+      "det_max": 1.3524219989776611
+    },
+    {
+      "variant": "lbs_nopc",
+      "label": "LBS, no pose correction",
+      "canonical_err_mm": 0.0002980232238769531,
+      "det_min": 0.9999992847442627,
+      "det_median": 1.0000003576278687,
+      "det_max": 1.3524219989776611
+    },
+    {
+      "variant": "lbs_smooth",
+      "label": "LBS + smoothed weights",
+      "canonical_err_mm": 0.0002384185791015625,
+      "det_min": 0.9999996423721313,
+      "det_median": 1.0001143217086792,
+      "det_max": 1.335382342338562
+    },
+    {
+      "variant": "dqs",
+      "label": "DQS (Task 2, LBS inverse)",
+      "canonical_err_mm": 11.052795685827732,
+      "det_min": 0.9999992847442627,
+      "det_median": 1.0000003576278687,
+      "det_max": 1.3524219989776611
+    },
+    {
+      "variant": "dqs_c",
+      "label": "consistent DQS",
+      "canonical_err_mm": 0.00021490760104825313,
+      "det_min": 0.9999998807907104,
+      "det_median": 1.0,
+      "det_max": 1.000000238418579
+    },
+    {
+      "variant": "ours",
+      "label": "consistent DQS + smoothed w",
+      "canonical_err_mm": 0.00021490760104825313,
+      "det_min": 0.9999998807907104,
+      "det_median": 1.0,
+      "det_max": 1.000000238418579
+    }
+  ]
+}

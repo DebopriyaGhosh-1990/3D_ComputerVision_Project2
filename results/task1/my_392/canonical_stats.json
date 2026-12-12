@@ -1,0 +1,15 @@
+{
+  "subject": "my_392",
+  "num_gaussians": 11357,
+  "under_200k": true,
+  "sh_degree": 3,
+  "opacity_median": 0.09321636706590652,
+  "frac_transparent": 0.3759795720700889,
+  "scale_max_median_mm": 11.375931091606617,
+  "anisotropy_median": 2.924032688140869,
+  "anisotropy_p95": 14.563564682006833,
+  "dist_to_smpl_median_cm": 1.3393658481550272,
+  "dist_to_smpl_p95_cm": 3.4831162858533418,
+  "frac_beyond_5cm": 0.005547239587919345,
+  "turntable_views": 24
+}

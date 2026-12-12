@@ -1,0 +1,75 @@
+nohup: ignoring input
+
+==============================================================================
+STEP extract: Extract the GauHuman subset of my_387
+==============================================================================
+   archive                              /mnt/prof-sushree/debopriya/3D_ComputerVision_Project2/my_387.tar.gz
+   output folder                        /home/debopriya/3D_ComputerVision_Project2/GauHuman/data/zju_mocap_refine/my_387
+   kept                                 annots.npy, smpl_params/, smpl_vertices/, split images + masks
+
+--- extract.1 Single pass over the archive
+   ... 20000 files scanned, 0 written, 46 s
+   ... 40000 files scanned, 0 written, 113 s
+   ... 60000 files scanned, 0 written, 240 s
+   ... 80000 files scanned, 654 written, 1186 s
+   ... 100000 files scanned, 654 written, 1660 s
+   found annots.npy after 102736 files: 654 frames x 23 cameras; train/test/novel = 100/374/138; pruned 0 early images
+   ... 120000 files scanned, 1998 written, 1871 s
+   files scanned / written              132854 / 2533
+   skipped (not used by GauHuman)       annots.npy.old:1, annots_new.npy:1, bigpose_uv.npy:1, bigpose_uvh.npy:1, colmap:30, easymocap:68704, extri.yml:1, image_list.txt:1, images:14430, intri.yml:1, lbs:663, mask:14430, mask_list.txt:1, normal:15042, normal_my_387.mp4:1, params:654, schp:15042, smpl_lbs:663, vertices:654
+   time                                 1875 s
+
+--- extract.2 Verify
+   [PASS] train: 100 images present
+   [PASS] train: 100 masks present
+   [PASS] test: 374 images present
+   [PASS] test: 374 masks present
+   [PASS] novel: 138 images present
+   [PASS] novel: 138 masks present
+   [PASS] smpl_params/<frame>.npy for 106 frames
+   [PASS] smpl_vertices/<frame>.npy for 106 frames
+   subset size on disk                  0.13 GB
+   saved                                /home/debopriya/3D_ComputerVision_Project2/results/task1/my_387/extraction_manifest.json
+
+STEP extract PASSED - go to --step data.
+
+==============================================================================
+STEP data: Cameras, images, masks and SMPL fits of my_387
+==============================================================================
+
+--- data.1 annots.npy
+   keys / camera keys                   ['cams', 'ims'] / ['K', 'D', 'R', 'T']
+   cameras x frames                     23 x 654
+   K[4] (pixels)                        [1047.713, 0.0, 532.031, 0.0, 1051.933, 509.435, 0.0, 0.0, 1.0]
+   R[4] (world->camera)                 [0.767, 0.642, -0.001, -0.207, 0.249, 0.946, 0.607, -0.725, 0.324]
+   T[4] (mm)                            [-718.0, 786.0, 3234.0]
+   D[4] (distortion)                    [-0.3, 0.437, -0.003, 0.008, -0.567]
+
+--- data.2 Splits
+   train                                100 images: camera 4, frames 0..495 every 5th
+   test (novel views)                   374 images: 22 cameras x 17 frames
+   novel poses (Task 3)                 138 images (frames >= 500)
+
+--- data.3 One training image and its mask
+   image                                images/04/000000.jpg  shape (1024, 1024, 3)  dtype uint8  range [0, 255]
+   mask                                 shape (1024, 1024)  values [0, 255]  foreground 7.0%
+   [PASS] image and mask sizes match
+
+--- data.4 SMPL fit of that frame
+   smpl_params['poses']                 shape (1, 72)  first [0.0, 0.0, 0.0, -0.102]
+   smpl_params['Rh']                    shape (1, 3)  first [-1.35, -0.561, 0.621]
+   smpl_params['Th']                    shape (1, 3)  first [0.442, 0.374, -1.106]
+   smpl_params['shapes']                shape (1, 10)  first [-0.21, -3.002, 0.742, 2.301]
+   smpl_vertices                        shape (6890, 3)  extent [0.88, 0.83, 1.69] m
+   [PASS] plausible body size (1.2-2.2 m; informational)  (1.69 m)
+
+--- data.5 Calibration: project SMPL vertices into the raw image
+   vertices inside image / on mask      100.0% / 80.8%
+   [FAIL] cameras and SMPL agree (>= 85% of vertices on the mask)
+   saved                                /home/debopriya/3D_ComputerVision_Project2/results/task1/my_387/fig_data_sample.png
+   saved                                /home/debopriya/3D_ComputerVision_Project2/results/task1/my_387/fig_all_cameras.png
+   saved                                /home/debopriya/3D_ComputerVision_Project2/results/task1/my_387/dataset_summary.json
+
+STEP data has FAIL lines - fix them before continuing.
+
+Stopped at step 'data'.
