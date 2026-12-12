@@ -5,7 +5,7 @@
 
 | Task 1: Canonical model (360°) | Task 2: Elbow-twist stress test | Task 3: Unseen AMASS motion |
 |:---:|:---:|:---:|
-| ![turntable](results/task1/my_377/canonical_turntable.gif) | ![elbow twist](results/task2/my_377/stress_elbow_twist.gif) | ![walk](results/task3/my_377/animate_amass_Male2Walking_c3d_B15_-__Walk_turn_around_poses.gif) |
+| ![turntable](assets/task1_turntable.gif) | ![elbow twist](assets/task2_elbow_twist.gif) | ![walk](assets/task3_walk.gif) |
 
 ---
 
