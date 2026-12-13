@@ -1,0 +1,22 @@
+# Python 3.8
+# Install:  pip install -r requirements.txt
+# Then build GauHuman's CUDA extensions (not on PyPI):
+#   pip install GauHuman/submodules/diff-gaussian-rasterization
+#   pip install GauHuman/submodules/simple-knn
+
+--extra-index-url https://download.pytorch.org/whl/cu118
+torch==2.0.0+cu118
+torchvision==0.15.1+cu118
+
+numpy==1.23.5
+scipy==1.10.1
+opencv-python==4.8.1.78
+imageio==2.35.1
+pillow==10.4.0
+matplotlib==3.7.5
+plyfile==0.8.1
+lpips==0.1.4
+h5py==3.11.0
+tensorboard==2.14.0
+tqdm==4.70.1
+chumpy==0.70

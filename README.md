@@ -152,6 +152,7 @@ Full tables: [`results/task3/summary.md`](results/task3/summary.md)
 ├── task1_canonical_3dgs.py     # Task 1: setup, data, training, evaluation, canonical analysis
 ├── task2_rigging.py            # Task 2: explicit rig, verification, LBS vs DQS stress test
 ├── task3_animation.py          # Task 3: unseen motions, six rig variants, animation metrics
+├── requirements.txt            # pinned Python packages (Python 3.8, PyTorch 2.0.0 + CUDA 11.8)
 ├── results/
 │   ├── task1/                  # per-subject metrics, training curves, .ply exports, turntable GIFs, summary
 │   ├── task2/                  # per-subject rig (rig.pt / rig.npz), weight figures, stress-test GIFs, summary
@@ -186,8 +187,19 @@ dtype issue with Pillow ≥ 11. If `KNN_CUDA` is not installed, it also writes a
 
 ### 3. Build the environment
 
-Follow the installation instructions in the [GauHuman README](https://github.com/skhu101/GauHuman). They cover the conda
-environment, PyTorch with CUDA, and the `diff-gaussian-rasterization` / `simple-knn` submodules. Then check the setup:
+Tested with Python 3.8, PyTorch 2.0.0 + CUDA 11.8 on an NVIDIA RTX 6000 Ada.
+
+```bash
+conda create -n gauhuman python=3.8 -y
+conda activate gauhuman
+pip install -r requirements.txt
+pip install GauHuman/submodules/diff-gaussian-rasterization
+pip install GauHuman/submodules/simple-knn
+```
+
+All package versions are pinned in [`requirements.txt`](requirements.txt). The two CUDA extensions are not on PyPI, so
+they are built from GauHuman's own source. See the [GauHuman README](https://github.com/skhu101/GauHuman) if the
+build fails. Then check the setup:
 
 ```bash
 python task1_canonical_3dgs.py --step env
