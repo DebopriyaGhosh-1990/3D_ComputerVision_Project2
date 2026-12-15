@@ -1,27 +1,26 @@
 """
-Task 2 - Rigging: bind the canonical 3D Gaussians to the SMPL skeleton (Problem Statement 2)
-==========================================================================================
+Task 2: rigging, i.e. attach the canonical gaussians to the SMPL skeleton (Problem Statement 2)
 
-Takes the Task 1 model of a subject (canonical Gaussians + GauHuman's two small networks) and turns the
-binding GauHuman uses internally into an explicit, standalone rig:
-    - skeleton      : SMPL's 24 joints (subject's body shape), parent of each joint
-    - binding       : per-Gaussian skinning weights w_i in R^24 (sum to 1)
-    - rest geometry : every Gaussian moved from the canonical "big pose" back to the rest pose (T-pose)
-    - skinning rule : how joint rotations theta in R^{24x3} move each Gaussian, two choices:
-          LBS (eq. 3 of the problem statement):  mu' = sum_j w_ij (R_j mu + t_j),  Sigma' = A Sigma A^T, A = sum_j w_ij R_j
-          DQS (dual-quaternion skinning, Kavan et al. 2007): blend unit dual quaternions instead of matrices,
-                so every Gaussian moves rigidly (no shrinking when a joint twists)
+GauHuman already does this binding internally but it's hidden inside its forward pass. Here I pull it
+out of the Task 1 model into a separate rig that I can pose myself:
+    - skeleton : the 24 SMPL joints (with the subject's shape) and the parent of each one
+    - weights  : 24 skinning weights per gaussian, they sum to 1
+    - rest     : every gaussian moved from the canonical "big pose" back to the T-pose
+    - skinning : two ways to move the gaussians when the joints rotate
+          LBS  (eq. 3 in the problem statement): mu' = sum_j w_ij (R_j mu + t_j), Sigma' = A Sigma A^T, A = sum_j w_ij R_j
+          DQS  (dual quaternion skinning, Kavan et al. 2007): blend dual quaternions instead of matrices,
+               so each gaussian moves rigidly and doesn't shrink when a joint twists
 
-Steps (each prints its inputs, outputs and PASS/FAIL checks; results in results/task2/<subject>/):
-    bind     build the rig from the Task 1 model; weight statistics and figures; save rig.pt
-    verify   pose the rig with LBS for every test frame and check it reproduces GauHuman exactly
-             (same Gaussian positions, same PSNR/SSIM/LPIPS as Task 1 on the 22 unseen cameras)
-    stress   rigging stress test: twist / bend the elbow and bend the knee from 0 to 180 degrees,
-             LBS vs DQS: Gaussian volume, limb radius, neighbour drift; close-up renders + GIF
-    compare  render all test views with the DQS rig and compare with the LBS rig (quality, posing time)
-    summary  table over all subjects that finished the steps above
+Steps (results in results/task2/<subject>/):
+    bind     build the rig from the Task 1 model, weight stats + plots, save rig.pt
+    verify   pose the rig with LBS for each test frame, should give exactly GauHuman's result
+             (same positions and same PSNR/SSIM/LPIPS as Task 1 on the 22 test cameras)
+    stress   twist/bend the elbow and bend the knee up to 150-180 deg, LBS vs DQS:
+             volume, limb radius, neighbour drift + close-up renders and a gif
+    compare  render the test views with DQS and compare against LBS (quality + time)
+    summary  table over all subjects that are done
 
-Usage (same folder as task1_canonical_3dgs.py and GauHuman/; Task 1 must be done for the subject):
+Usage (same folder as task1_canonical_3dgs.py and GauHuman/, Task 1 has to be finished first):
     python task2_rigging.py --step bind    --subject my_377
     python task2_rigging.py --step verify  --subject my_377
     python task2_rigging.py --step stress  --subject my_377
@@ -40,39 +39,40 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import task1_canonical_3dgs as t1  # noqa: E402  (shared helpers: Config, printing, GauHuman loading)
+import task1_canonical_3dgs as t1  # noqa: E402  reuse Config, print helpers and model loading from task 1
 from task1_canonical_3dgs import banner, check, finish, load_json, plt_module, save_json, show, sub  # noqa: E402
 
 JOINTS = t1.JOINTS
-# SMPL kinematic tree: parent of each joint (pelvis = root)
+# parent of each SMPL joint, pelvis is the root (-1)
 PARENTS = [-1, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 9, 12, 13, 14, 16, 17, 18, 19, 20, 21]
 L_KNEE, L_ANKLE, L_ELBOW, L_WRIST = 4, 7, 18, 20
 
-# Stress tests: (name, joint, child joint, kind, max angle in degrees)
+# stress tests: name, joint, its child joint, type, max angle (deg)
 STRESS_TESTS = [("elbow_twist", L_ELBOW, L_WRIST, "twist", 180),
                 ("elbow_bend", L_ELBOW, L_WRIST, "bend", 150),
                 ("knee_bend", L_KNEE, L_ANKLE, "knee", 150)]
 
 
 def make_cfg(a):
-    """Task 1 Config pointed at results/task2 (Task 1 outputs are read from results/task1)."""
+    """Task 1 Config but writing to results/task2. Task 1 outputs are still read from results/task1."""
     cfg = t1.Config(subject=a.subject, gauhuman=a.gauhuman, results=a.results, iterations=a.iterations)
     cfg.task1_results = os.path.join(os.path.abspath(a.task1_results), a.subject)
     cfg.max_views = a.max_views
     return cfg
 
 
-# ======================================================================================= rig maths
+# ---------- rig maths ----------
 def gh():
-    """GauHuman functions used by the rig (imported after enter_gauhuman)."""
+    """GauHuman imports for the rig. Only works after enter_gauhuman() put GauHuman on the path."""
     from scene import gaussian_model as gm
     from utils.general_utils import build_rotation
     return gm, build_rotation
 
 
 def posedir_offsets(smpl, rot_mats, vid):
-    """SMPL pose-corrective offsets (posedirs) for rotation matrices rot_mats (1,24,3,3), taken at each
-    Gaussian's nearest SMPL vertex vid (1,N,1) -> (1,N,3). Same computation as GauHuman's coarse_deform_c2source."""
+    """SMPL pose blendshape offsets for the joint rotations rot_mats (1,24,3,3).
+    Each gaussian takes the offset of its closest SMPL vertex (vid), out is (1,N,3).
+    Copied from what coarse_deform_c2source does in GauHuman."""
     import torch
     posedirs = smpl["posedirs"].float()
     nv = posedirs.shape[0]
@@ -82,7 +82,7 @@ def posedir_offsets(smpl, rot_mats, vid):
 
 
 def shape_offsets(smpl, shapes, vid):
-    """SMPL shape offsets (shapedirs . betas) at each Gaussian's nearest vertex -> (1,N,3)."""
+    """Same thing for the shape blendshapes (shapedirs * betas)."""
     import torch
     sd = smpl["shapedirs"][..., :shapes.shape[-1]]
     off = torch.matmul(sd.unsqueeze(0), shapes.reshape(1, 1, -1, 1)).squeeze(-1)
@@ -90,9 +90,11 @@ def shape_offsets(smpl, shapes, vid):
 
 
 def build_rig(gs, view):
-    """Explicit rig from a trained GauHuman model. Mirrors coarse_deform_c2source up to the rest pose:
-       weights  w = softmax(log W_smpl[nearest vertex] + learned offset(mu))
-       rest     x_T = (sum_j w_j A_big_j)^-1 (mu - t) - posedir_offset(big pose)   with rest_linear R_T."""
+    """Builds the rig from the trained model. Follows GauHuman's coarse_deform_c2source but stops at
+    the rest pose:
+        w   = softmax(log(SMPL weights of nearest vertex) + learned offset)
+        x_T = (sum_j w_j A_big_j)^-1 (mu - t) - pose blendshape of the big pose
+    R_T is the linear part of canonical -> rest, kept for the covariances."""
     import torch
     import torch.nn.functional as F
     gm, _ = gh()
@@ -100,26 +102,26 @@ def build_rig(gs, view):
     xyz = gs.get_xyz.detach()
     n = xyz.shape[0]
     tv = view.big_pose_world_vertex[None].float()
-    _, vid = gs.knn(tv, xyz[None].float())                       # (1,N,1) nearest canonical SMPL vertex
-    w_smpl = smpl["weights"][vid].view(1, n, -1)                   # (1,N,24) SMPL's own weights
-    offset = gs.lweight_offset_decoder(xyz[None]).permute(0, 2, 1)  # learned correction (GauHuman)
-    w = F.softmax(torch.log(w_smpl + 1e-9) + offset, dim=-1)        # (1,N,24) final skinning weights
+    _, vid = gs.knn(tv, xyz[None].float())  # closest SMPL vertex for each gaussian
+    w_smpl = smpl["weights"][vid].view(1, n, -1)  # weights of that vertex
+    offset = gs.lweight_offset_decoder(xyz[None]).permute(0, 2, 1)  # GauHuman's learned correction
+    w = F.softmax(torch.log(w_smpl + 1e-9) + offset, dim=-1)  # (1,N,24)
     A_big, _, _, _ = gm.get_transform_params_torch(smpl, view.big_pose_smpl_param)
     M = torch.matmul(w, A_big.reshape(1, A_big.shape[1], -1)).reshape(1, n, 4, 4)
-    R_T = torch.inverse(M[..., :3, :3].float())                    # canonical -> rest, linear part
+    R_T = torch.inverse(M[..., :3, :3].float())
     x_T = torch.matmul(R_T, (xyz[None] - M[..., :3, 3])[..., None]).squeeze(-1)
     rot_big = gm.batch_rodrigues(view.big_pose_smpl_param["poses"].view(-1, 3)).view(1, -1, 3, 3)
     x_T = x_T - posedir_offsets(smpl, rot_big, vid)
     shapes = view.smpl_param["shapes"]
     _, _, _, joints = gm.get_transform_params_torch(smpl, {"shapes": shapes, "poses": torch.zeros_like(
         view.big_pose_smpl_param["poses"]), "R": view.smpl_param["R"], "Th": view.smpl_param["Th"]})
-    x_rest = x_T + shape_offsets(smpl, shapes, vid)                 # rest pose with the subject's body shape
+    x_rest = x_T + shape_offsets(smpl, shapes, vid)  # T-pose but with this person's body shape
     return dict(xyz_c=xyz, vid=vid, w=w, w_smpl=w_smpl, R_T=R_T, x_T=x_T, x_rest=x_rest, joints_rest=joints[0],
                 parents=torch.tensor(PARENTS))
 
 
 def quat_mul(a, b):
-    """Hamilton product of quaternions (w, x, y, z), shapes (..., 4)."""
+    """Quaternion product, order is (w, x, y, z)."""
     import torch
     aw, ax, ay, az = a.unbind(-1)
     bw, bx, by, bz = b.unbind(-1)
@@ -128,18 +130,19 @@ def quat_mul(a, b):
 
 
 def dqs(A, w):
-    """Dual-quaternion skinning. A (24,4,4) rigid joint transforms, w (N,24) weights.
-    Returns per-Gaussian rotation (N,3,3) and translation (N,3). Each joint becomes a unit dual quaternion
-    (q_r, q_d = 0.5 (0,t) q_r); they are blended with the weights after flipping signs to the hemisphere of
-    the Gaussian's dominant joint, normalised, and converted back to a rigid transform."""
+    """Dual quaternion skinning.
+    A: (24,4,4) joint transforms, w: (N,24). Returns rotation (N,3,3) and translation (N,3) per gaussian.
+    Each joint -> dual quaternion (q_r, q_d = 0.5 * (0,t) * q_r). Before blending, flip the sign of the
+    quaternions that point the other way from the main joint (q and -q are the same rotation, otherwise
+    the blend can cancel out). Then normalise and convert back."""
     import torch
     from scipy.spatial.transform import Rotation
     _, build_rotation = gh()
-    xyzw = Rotation.from_matrix(A[:, :3, :3].detach().double().cpu().numpy()).as_quat()     # SciPy: (x,y,z,w)
-    q_r = torch.tensor(xyzw[:, [3, 0, 1, 2]], dtype=torch.float32, device=A.device)         # -> (w,x,y,z)
-    t = torch.cat([torch.zeros_like(A[:, :1, 3]), A[:, :3, 3]], -1)                           # (24,4) pure quat
+    xyzw = Rotation.from_matrix(A[:, :3, :3].detach().double().cpu().numpy()).as_quat()  # scipy gives x,y,z,w
+    q_r = torch.tensor(xyzw[:, [3, 0, 1, 2]], dtype=torch.float32, device=A.device)  # reorder to w,x,y,z
+    t = torch.cat([torch.zeros_like(A[:, :1, 3]), A[:, :3, 3]], -1)  # translation as quaternion (0, t)
     q_d = 0.5 * quat_mul(t, q_r)
-    pivot = w.argmax(-1)                                                                      # dominant joint
+    pivot = w.argmax(-1)  # joint with the biggest weight
     sign = torch.sign(q_r[pivot] @ q_r.t())
     sign[sign == 0] = 1
     ws = w * sign
@@ -152,16 +155,17 @@ def dqs(A, w):
 
 
 def pose_rig(rig, gs, smpl_param, method="lbs", pose_correction=True):
-    """Move the rigged Gaussians to the pose in smpl_param ({'poses','shapes','R','Th'}).
-    Returns transforms (1,N,3,3) and translation (1,N,3) in the form GauHuman's render() takes
-    (world mean = transforms @ mu_canonical + translation, covariance = transforms Sigma transforms^T),
-    plus SMPL-space positions x_s (N,3), linear parts L (N,3,3) and joint transforms A (24,4,4)."""
+    """Poses the rig with smpl_param (poses, shapes, R, Th).
+    transforms (1,N,3,3) + translation (1,N,3) are what GauHuman's render() wants:
+        world mean = transforms @ mu_canonical + translation, cov = transforms Sigma transforms^T
+    Also returns x_s (positions in SMPL space), L (linear part per gaussian) and A (joint transforms),
+    needed for the metrics later."""
     import torch
     gm, _ = gh()
     smpl = gs.SMPL_NEUTRAL
     poses = smpl_param["poses"].reshape(1, -1)
     rot = gm.batch_rodrigues(poses.view(-1, 3)).view(1, -1, 3, 3)
-    if pose_correction:                                            # GauHuman's learned pose refinement
+    if pose_correction:  # GauHuman's pose_decoder slightly corrects the joint rotations
         correct = gs.pose_decoder(poses[:, 3:])["Rs"]
         rest = torch.matmul(rot[:, 1:].reshape(-1, 3, 3), correct.reshape(-1, 3, 3)).reshape(1, -1, 3, 3)
         rot = torch.cat([rot[:, :1], rest], 1)
@@ -174,17 +178,17 @@ def pose_rig(rig, gs, smpl_param, method="lbs", pose_correction=True):
         rot_i, t_i = M[:, :3, :3], M[:, :3, 3]
     else:
         rot_i, t_i = dqs(A, w)
-    x_s = torch.matmul(rot_i, x[0][..., None]).squeeze(-1) + t_i                  # posed, SMPL space
-    L = torch.matmul(rot_i, rig["R_T"][0])                                         # canonical -> posed, linear
+    x_s = torch.matmul(rot_i, x[0][..., None]).squeeze(-1) + t_i  # posed points, still in SMPL space
+    L = torch.matmul(rot_i, rig["R_T"][0])  # canonical -> posed (linear part)
     R = R.reshape(3, 3)
-    x_w = torch.matmul(x_s, torch.inverse(R)) + Th.reshape(1, 3)                   # GauHuman's world convention
+    x_w = torch.matmul(x_s, torch.inverse(R)) + Th.reshape(1, 3)  # to world, the way GauHuman does it
     T = torch.matmul(R, L)
     translation = x_w - torch.matmul(T, rig["xyz_c"][..., None]).squeeze(-1)
     return dict(transforms=T[None], translation=translation[None], x_s=x_s, L=L, A=A, x_w=x_w)
 
 
 def gauhuman_reference(gs, view):
-    """GauHuman's own posing for a view (exactly what render() does when no transforms are given)."""
+    """What GauHuman itself does inside render() when no transforms are passed. Ground truth for verify."""
     xyz = gs.get_xyz
     correct = gs.pose_decoder(view.smpl_param["poses"][:, 3:])["Rs"]
     lbs = gs.lweight_offset_decoder(xyz[None].detach()).permute(0, 2, 1)
@@ -195,7 +199,7 @@ def gauhuman_reference(gs, view):
 
 
 def project(view, pts):
-    """World points (N,3) -> pixel coordinates (N,2) with the camera's projection (3DGS convention)."""
+    """World points -> pixel coords, same convention as 3DGS."""
     import torch
     ph = torch.cat([pts, torch.ones_like(pts[:, :1])], 1) @ view.full_proj_transform
     ndc = ph[:, :3] / ph[:, 3:4]
@@ -212,7 +216,7 @@ def load_rig(cfg):
 
 
 def image_metrics(cfg):
-    """GauHuman's PSNR / SSIM and LPIPS(VGG), fed exactly as its render.py does."""
+    """PSNR/SSIM/LPIPS computed the same way as GauHuman's render.py, so the numbers are comparable."""
     import lpips
     t1.enter_gauhuman(cfg)
     from utils.image_utils import psnr
@@ -222,10 +226,10 @@ def image_metrics(cfg):
 
 
 def render_view(gs, pipe, view, posed, bg, use_bound_mask=True):
-    """GauHuman render with our transforms.
-    use_bound_mask=True: pixels outside the person's 3D box are set to background, exactly as render.py
-    does (used for metrics, so they match Task 1). The box comes from the camera's own video frame, so for
-    a NEW pose (stress test) it would cut off limbs that move outside it: there use_bound_mask=False."""
+    """Render with our own transforms.
+    use_bound_mask: render.py blacks out everything outside the person's 3D box, needed so the metrics
+    match Task 1. But the box comes from the real video frame, so for a new pose (stress test) it cuts
+    off the arm when it moves out of it -> turned off there."""
     import torch
     from gaussian_renderer import render
     img = render(view, gs, pipe, bg, transforms=posed["transforms"], translation=posed["translation"])["render"]
@@ -234,11 +238,11 @@ def render_view(gs, pipe, view, posed, bg, use_bound_mask=True):
     return torch.clamp(img, 0, 1)
 
 
-L_ARM_BONES = [16, 18, 20, 22]                                    # L_shoulder, L_elbow, L_wrist, L_hand
+L_ARM_BONES = [16, 18, 20, 22]  # L shoulder, elbow, wrist, hand
 
 
 def arm_crop_box(cam, posed, rig, margin=0.15):
-    """Pixel box (top, left, bottom, right) around the whole left arm, clamped to the image."""
+    """Crop box (top, left, bottom, right) around the left arm. Also returns how much of it is outside the image."""
     import torch
     dom = rig["w"][0].argmax(1)
     arm = torch.isin(dom, torch.tensor(L_ARM_BONES, device=dom.device))
@@ -255,7 +259,7 @@ def to_uint8(img):
     return (img.detach().permute(1, 2, 0).cpu().numpy() * 255).astype(np.uint8)
 
 
-# ======================================================================================= step: bind
+# ---------- step: bind ----------
 def step_bind(cfg):
     banner("STEP bind", f"Build the explicit rig of {cfg.subject} from its Task 1 model")
     import torch
@@ -292,7 +296,7 @@ def step_bind(cfg):
     show("Gaussians blending upper arm + forearm", f"{near} (the elbow zone used in the stress test)")
 
     sub("bind.3 Rest pose (T-pose) geometry")
-    xT = rig["x_rest"][0].cpu().numpy()                          # rest pose, subject's shape
+    xT = rig["x_rest"][0].cpu().numpy()
     J = rig["joints_rest"].cpu().numpy()
     detR = torch.det(rig["R_T"][0]).cpu().numpy()
     show("rest-pose Gaussians extent", f"{np.round(np.ptp(xT, 0).astype(float), 2).tolist()} m")
@@ -344,7 +348,7 @@ def step_bind(cfg):
     return finish("STEP bind", ok, "go to --step verify.")
 
 
-# ======================================================================================= step: verify
+# ---------- step: verify ----------
 def step_verify(cfg):
     banner("STEP verify", f"Does the explicit LBS rig reproduce GauHuman on {cfg.subject}?")
     import torch
@@ -393,10 +397,10 @@ def step_verify(cfg):
     return finish("STEP verify", ok, "the rig is exact - go to --step stress.")
 
 
-# ======================================================================================= step: stress
+# ---------- step: stress ----------
 def stress_pose(base, test, angle_deg, rig):
-    """Big (canonical) pose plus a rotation at one joint. Rotation axis in the joint's rest frame:
-    twist = along the bone to the child joint; bend = perpendicular to it (elbow: about z; knee: about x)."""
+    """Start from the big pose and rotate one joint by angle_deg.
+    twist: axis along the bone (joint -> child). bend: axis perpendicular to the bone. knee: just the x axis."""
     import torch
     name, j, child, kind, _ = test
     J = rig["joints_rest"]
@@ -414,13 +418,15 @@ def stress_pose(base, test, angle_deg, rig):
 
 
 def zone(rig, j):
-    """Gaussians in the blend zone of joint j: weight on both the joint's bone and its parent's bone."""
+    """Gaussians around joint j = the ones with weight on both j and its parent (that's where LBS breaks)."""
     w = rig["w"][0]
     return ((w[:, j] > 0.1) & (w[:, PARENTS[j]] > 0.1)).nonzero().squeeze(-1)
 
 
 def stress_metrics(posed, rest, idx, edges, test, rig):
-    """volume ratio |det L| / |det L_rest|, limb radius ratio (twist only), neighbour drift |l/l0 - 1|."""
+    """vol    = |det L| / |det L_rest|, 1 means the gaussians keep their size
+    radius = distance from the bone axis vs. rest (twist only, this shows the candy-wrapper effect)
+    drift  = |l/l0 - 1| for neighbour pairs, how much the distances between gaussians change"""
     import torch
     vol = (torch.det(posed["L"][idx]).abs() / torch.det(rest["L"][idx]).abs()).mean().item()
     a, b = edges
@@ -451,7 +457,7 @@ def step_stress(cfg):
     rig = load_rig(cfg)
     with torch.no_grad():
         scene, gs, pipe = t1.load_trained_scene(cfg)
-        cam = scene.getTrainCameras()[0]                      # training camera (front view), frame 0
+        cam = scene.getTrainCameras()[0]  # train camera = front view, frame 0
         base = dict(poses_big=cam.big_pose_smpl_param["poses"], shapes=cam.smpl_param["shapes"],
                     R=cam.smpl_param["R"], Th=cam.smpl_param["Th"])
         bg = torch.ones(3, device="cuda")
@@ -462,7 +468,7 @@ def step_stress(cfg):
             sub(f"stress.{name}: joint {JOINTS[j]}, {kind}, 0..{amax} deg, {len(idx)} Gaussians in the joint zone")
             pts = rig["x_T"][0][idx]
             k = min(7, len(idx))
-            nb = neighbours(pts, k)                               # (M,k), first column = the point itself
+            nb = neighbours(pts, k)  # column 0 is the point itself, skipped below
             a = idx.repeat_interleave(k - 1)
             b = idx[nb[:, 1:].reshape(-1)]
             angles = list(range(0, amax + 1, 15))
@@ -542,13 +548,13 @@ def step_stress(cfg):
 
 
 def neighbours(pts, k):
-    """k nearest neighbours of pts among themselves, with the KNN module GauHuman uses (first = the point itself)."""
+    """k nearest neighbours within pts, using the same KNN as GauHuman. First one is the point itself."""
     import knn_cuda
     _, nb = knn_cuda.KNN(k=k, transpose_mode=True)(pts[None], pts[None])
     return nb[0]
 
 
-# ======================================================================================= step: compare
+# ---------- step: compare ----------
 def step_compare(cfg):
     banner("STEP compare", f"DQS rig vs LBS rig on {cfg.subject}'s held-out views")
     import torch
@@ -609,7 +615,7 @@ def step_compare(cfg):
     return finish("STEP compare", ok, "go to --step summary.")
 
 
-# ======================================================================================= step: summary
+# ---------- step: summary ----------
 def step_summary(cfg):
     banner("STEP summary", "Task 2 results over all subjects")
     root = os.path.abspath(os.path.dirname(cfg.paths["results"]))
@@ -658,7 +664,7 @@ def step_summary(cfg):
     return finish("STEP summary", True, "paste summary.md into the report's Task 2 section.")
 
 
-# ======================================================================================= command line
+# ---------- command line ----------
 STEPS = {"bind": step_bind, "verify": step_verify, "stress": step_stress, "compare": step_compare, "summary": step_summary}
 
 

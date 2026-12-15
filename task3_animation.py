@@ -1,38 +1,38 @@
 """
-Task 3 - Animation with motions not seen in training (Problem Statement 2)
-==========================================================================
+Task 3: animate the avatar with motions it never saw in training (Problem Statement 2)
 
-Drives the rigged Gaussians of Task 2 with new motions and measures how well they hold together:
-    - held-out poses WITH ground truth : ZJU-MoCap frames >= 500 (the person kept moving after the training
-                                        frames 0..495), seen by all 23 cameras -> PSNR / SSIM / LPIPS, mask IoU
-    - AMASS motions (no ground truth)  : neighbour drift (do nearby Gaussians stay together?), tearing,
-                                        volume loss, holes and floaters against the SMPL silhouette, FPS
+Takes the rigged gaussians from Task 2, drives them with new motions and checks if they hold together.
+Two kinds of test motion:
+    - ZJU-MoCap frames >= 500 : the person keeps moving after the training frames (0-495), and we have
+                                images from all 23 cameras -> PSNR / SSIM / LPIPS, mask IoU
+    - AMASS clips             : no ground truth images, so we measure neighbour drift (do nearby gaussians
+                                stay together), torn edges, volume loss, holes/floaters vs the SMPL silhouette, FPS
 
-Rig variants compared (training-free: all use the same Task 1 model and Task 2 rig):
-    gauhuman    baseline = GauHuman's own LBS + its learned pose correction (exactly Task 1 / Task 2 verify)
-    lbs_nopc    LBS without the learned pose correction            -> does the pose MLP help on unseen poses?
-    lbs_smooth  LBS with neighbour-smoothed skinning weights        -> effect of smoothing alone
-    dqs         Task 2 DQS (forward DQS, canonical->rest with LBS)  -> effect of DQS alone
-    dqs_c       consistent DQS: canonical->rest ALSO with DQS, so the rig is rigid both ways
-    ours        consistent DQS + neighbour-smoothed weights         -> the proposed method
-Neighbour-smoothed weights: w~_i = sum_k a_ik w_k / sum_k a_ik over the K nearest canonical Gaussians,
-a_ik = exp(-d_ik^2 / 2 sigma^2), sigma^2 = median squared neighbour distance (one pass). Neighbouring
-Gaussians then follow almost the same bones, so they cannot drift apart under a new motion.
+Rig variants (no extra training, all use the same Task 1 model + Task 2 rig):
+    gauhuman    baseline, GauHuman's LBS + its learned pose correction (= Task 1 / Task 2 verify)
+    lbs_nopc    LBS but without the pose correction (does the pose MLP help on new poses?)
+    lbs_smooth  LBS with smoothed weights (smoothing only)
+    dqs         Task 2 DQS. forward is DQS but canonical->rest was still done with LBS (DQS only)
+    dqs_c       "consistent" DQS, canonical->rest also with DQS so it's rigid in both directions
+    ours        consistent DQS + smoothed weights
+Weight smoothing: each gaussian's weights become a weighted average over its K nearest canonical neighbours,
+    w~_i = sum_k a_ik w_k / sum_k a_ik,  a_ik = exp(-d_ik^2 / 2 sigma^2),  sigma^2 = median squared nn distance.
+The idea: neighbours end up following almost the same bones, so they can't drift apart in a new motion.
 
-Steps (each prints its inputs, outputs and PASS/FAIL checks; results in results/task3/<subject>/):
-    motions   ZJU held-out poses + AMASS clips in ZJU/SMPL format; how far each pose is from the training poses
-    rigs      build the six rig variants; check weights, canonical reproduction and volume of each
-    heldout   held-out poses (ground truth) and held-out views (Task 1 split) for every variant
-    animate   AMASS clips for every variant: drift, tearing, volume, holes / floaters, FPS; figures and GIFs
-    summary   tables over all subjects: main result (baseline vs ours) and the ablation of every variant
+Steps (results in results/task3/<subject>/):
+    motions   ZJU held-out poses + AMASS clips converted to ZJU/SMPL format, and how far they are from training
+    rigs      build the 6 variants, check weights, that they go back to canonical, and volume
+    heldout   held-out poses (with GT) and held-out views (Task 1 split), for every variant
+    animate   AMASS clips for every variant: drift, tearing, volume, holes/floaters, FPS, plots and gifs
+    summary   tables over all subjects, baseline vs ours + the full ablation
 
-Usage (same folder as task1_canonical_3dgs.py, task2_rigging.py and GauHuman/; Tasks 1 and 2 done for the subject):
+Usage (same folder as task1/task2 scripts and GauHuman/, Tasks 1 and 2 must be done for the subject):
     python task3_animation.py --step motions --subject my_377 --amass /path/to/AMASS/CMU/01/01_01_poses.npz /path/...
     python task3_animation.py --step rigs    --subject my_377
     python task3_animation.py --step heldout --subject my_377
     python task3_animation.py --step animate --subject my_377
     python task3_animation.py --step summary
---amass also takes a folder: the first --max_clips motion files found in it are used.
+--amass can also be a folder, then the first --max_clips files in it are used.
 """
 import argparse
 import csv
@@ -45,16 +45,16 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import task1_canonical_3dgs as t1  # noqa: E402  (Config, printing, GauHuman loading, data helpers)
-import task2_rigging as t2  # noqa: E402         (rig maths: pose_rig, dqs, posedir_offsets, metrics, ...)
+import task1_canonical_3dgs as t1  # noqa: E402
+import task2_rigging as t2  # noqa: E402  rig code (pose_rig, dqs, ...) is reused from task 2
 from task1_canonical_3dgs import banner, check, finish, load_json, plt_module, save_json, show, sub  # noqa: E402
 
 JOINTS, PARENTS = t1.JOINTS, t2.PARENTS
-BODY_JOINTS = list(range(1, 22))          # joints compared for pose novelty (AMASS has no SMPL hand joints)
-TEAR_RATIO = 1.5                          # an edge stretched to > 1.5x its canonical length counts as torn
-VOLUME_LOSS = 0.8                         # a Gaussian with |det| < 0.8 lost more than 20% of its volume
+BODY_JOINTS = list(range(1, 22))  # skip hands (22, 23), AMASS doesn't give SMPL hand joints
+TEAR_RATIO = 1.5  # edge longer than 1.5x its canonical length = torn
+VOLUME_LOSS = 0.8  # |det| < 0.8 -> gaussian lost more than 20% volume
 
-# name: (label, forward skinning, canonical->rest inverse, smoothed weights, learned pose correction)
+# name: (label, forward skinning, canonical->rest, smooth weights?, pose correction?)
 VARIANTS = {
     "gauhuman":   ("GauHuman baseline (LBS)",       "lbs", "lbs", False, True),
     "lbs_nopc":   ("LBS, no pose correction",       "lbs", "lbs", False, False),
@@ -64,13 +64,13 @@ VARIANTS = {
     "ours":       ("consistent DQS + smoothed w",   "dqs", "dqs", True, True),
 }
 BASELINE, OURS = "gauhuman", "ours"
-EXAMPLE_CAMS = [0, 8, 16]                 # cameras shown in the held-out-pose figure (one per held-out frame)
+EXAMPLE_CAMS = [0, 8, 16]  # cameras for the held-out pose figure, one per frame
 COLOURS = {"gauhuman": "#c0392b", "lbs_nopc": "#e59866", "lbs_smooth": "#a569bd", "dqs": "#5dade2",
            "dqs_c": "#2e86c1", "ours": "#1e8449"}
 
 
 def make_cfg(a):
-    """Task 1 Config pointed at results/task3; Task 1 and Task 2 outputs are read from their own folders."""
+    """Same as in task 2: task 1 Config, but results go to results/task3."""
     cfg = t1.Config(subject=a.subject, gauhuman=a.gauhuman, results=a.results, iterations=a.iterations)
     cfg.task1_results = os.path.join(os.path.abspath(a.task1_results), a.subject)
     cfg.task2_results = os.path.join(os.path.abspath(a.task2_results), a.subject)
@@ -86,7 +86,7 @@ def make_cfg(a):
 
 
 class GpuStep:
-    """Wall time and peak PyTorch GPU memory of one step (for the compute table of the report)."""
+    """Time + peak GPU memory of a step, for the compute table in the report."""
     def __init__(self):
         import torch
         torch.cuda.reset_peak_memory_stats()
@@ -99,14 +99,14 @@ class GpuStep:
         return out
 
 
-# ======================================================================================= data and motions
+# ---------- data and motions ----------
 def zju_param(cfg, frame):
-    """The subject's SMPL parameters of one ZJU frame: poses (1,72), shapes (1,10), Rh (1,3), Th (1,3)."""
+    """SMPL params of one frame: poses (1,72), shapes (1,10), Rh (1,3), Th (1,3)."""
     return np.load(os.path.join(cfg.paths["data"], "smpl_params", f"{frame}.npy"), allow_pickle=True).item()
 
 
 def heldout_frames(cfg):
-    """ZJU frames after the training range (>= 500, every 30th) whose images and SMPL files exist."""
+    """Frames >= 500 (every 30th), only the ones where all images and the smpl file are actually there."""
     annots = t1.load_annots(cfg)
     ims, _, _, novel = t1.split_image_lists(annots)
     frames = sorted({f for f, _, _ in novel})
@@ -121,7 +121,7 @@ def train_frames(cfg):
 
 
 def find_amass_files(paths, max_clips):
-    """AMASS motion files (.npz with 'poses') from files or folders, sorted, at most max_clips."""
+    """Collects AMASS .npz files. They need a 'poses' key (some npz in AMASS are just shape files)."""
     files = []
     for p in paths or []:
         files += sorted(glob.glob(os.path.join(p, "**", "*.npz"), recursive=True)) if os.path.isdir(p) else [p]
@@ -130,7 +130,7 @@ def find_amass_files(paths, max_clips):
         try:
             if "poses" in np.load(f, allow_pickle=True).files:
                 out.append(f)
-        except Exception:                                               # unreadable file: skip it
+        except Exception:  # broken file, skip
             pass
         if len(out) >= max_clips:
             break
@@ -143,11 +143,12 @@ def clip_name(path):
 
 
 def amass_to_zju(path, ref, smpl, fps_out, max_frames, root="inplace"):
-    """One AMASS clip (SMPL+H or SMPL-X 'poses') -> ZJU/EasyMocap SMPL parameters of the trained subject.
-    Body joints 1..21 come from AMASS, SMPL's hand joints 22-23 stay 0, the body SHAPE is the subject's
-    (its Gaussians fit that body), and the placement comes from ZJU training frame 0 so the person stays
-    where the cameras look: 'inplace' keeps frame 0's position and facing, 'follow' adds the clip's own
-    turning and travel relative to its first frame. Convention: x_world = R(Rh) x + Th."""
+    """Converts an AMASS clip to the ZJU / EasyMocap SMPL format for our subject.
+     - body joints 1-21 from AMASS, hand joints 22-23 left at zero
+     - shape = our subject's shape (the gaussians were fit to that body, not the AMASS actor's)
+     - position/facing from ZJU training frame 0, otherwise the person ends up outside the cameras.
+       'inplace' = stay there, 'follow' = also apply the clip's own turning and walking (relative to its frame 0)
+    world = R(Rh) x + Th"""
     d = np.load(path, allow_pickle=True)
     fps_in = float(d["mocap_framerate"] if "mocap_framerate" in d.files else d["mocap_frame_rate"])
     step = max(1, int(round(fps_in / fps_out)))
@@ -156,7 +157,7 @@ def amass_to_zju(path, ref, smpl, fps_out, max_frames, root="inplace"):
         poses_in, trans = poses_in[:max_frames], trans[:max_frames]
     shapes = np.asarray(ref["shapes"], np.float32).reshape(1, 10)
     _, j0 = smpl(np.zeros(72, np.float32), shapes.reshape(-1))
-    J0 = j0[0].astype(np.float64)                                       # subject's pelvis, zero pose
+    J0 = j0[0].astype(np.float64)  # pelvis in zero pose
     R_ref = t1.rodrigues(ref["Rh"]) @ t1.rodrigues(np.asarray(ref["poses"]).reshape(-1)[:3])
     p_ref = t1.rodrigues(ref["Rh"]) @ J0 + np.asarray(ref["Th"], np.float64).reshape(3)
     R0 = t1.rodrigues(poses_in[0, :3])
@@ -186,11 +187,11 @@ def rotmats(poses):
 
 
 def pose_distance_deg(P, Q, joints=BODY_JOINTS):
-    """For each pose in P: mean joint-rotation angle (degrees) to the NEAREST pose in Q (body joints 1-21)."""
+    """For every pose in P: angle to the closest pose in Q, averaged over the body joints (degrees)."""
     A, B = rotmats(P)[:, joints], rotmats(Q)[:, joints]
     out = []
-    for i in range(0, len(A), 64):                                      # chunks keep memory small
-        tr = np.einsum("njab,mjab->nmj", A[i:i + 64], B)                 # trace(R_a^T R_b)
+    for i in range(0, len(A), 64):  # in chunks, otherwise the einsum gets big
+        tr = np.einsum("njab,mjab->nmj", A[i:i + 64], B)  # trace(Ra^T Rb), angle = acos((tr-1)/2)
         ang = np.degrees(np.arccos(np.clip((tr - 1) / 2, -1, 1))).mean(-1)
         out.append(ang.min(1))
     return np.concatenate(out)
@@ -210,9 +211,9 @@ def load_motions(cfg, kind=None):
     return out
 
 
-# ======================================================================================= cameras
+# ---------- cameras ----------
 def zju_cameras(cfg, dataset, frames, views):
-    """GauHuman Camera objects (images on the GPU) for any frames / cameras; see zju_camera_infos."""
+    """GauHuman Camera objects for any frames/cameras we want (see zju_camera_infos below)."""
     from utils.camera_utils import cameraList_from_camInfos
     infos, keys = zju_camera_infos(cfg, bool(dataset.white_background), frames, views)
     out = cameraList_from_camInfos(infos, 1.0, dataset)
@@ -222,11 +223,10 @@ def zju_cameras(cfg, dataset, frames, views):
 
 
 def zju_camera_infos(cfg, white, frames, views):
-    """GauHuman CameraInfo records for ANY frames / cameras of the subject. Built line by line as GauHuman's
-    readCamerasZJUMoCapRefine (scene/dataset_readers.py) builds its test cameras: undistort, half resolution,
-    background removed with the mask, 3D-box mask from that frame's SMPL vertices. GauHuman's reader only
-    loads its fixed train/test frames, so held-out poses (frames >= 500) need this; heldout.1 checks it
-    against GauHuman's own test camera."""
+    """GauHuman's reader only loads its fixed train/test frames, but for held-out poses I need frames >= 500.
+    So this is basically a copy of readCamerasZJUMoCapRefine (scene/dataset_readers.py) that takes any
+    frames/cameras: undistort, half res, mask out the background, 2D box mask from the SMPL vertices.
+    heldout.1 compares it with GauHuman's own test camera to make sure it's identical."""
     t1.enter_gauhuman(cfg)
     from scene import dataset_readers as dr
     path = cfg.paths["data_rel"]
@@ -278,14 +278,14 @@ def zju_camera_infos(cfg, white, frames, views):
 
 
 def smpl_param_cuda(poses, shapes, Rh, Th):
-    """One pose as the dict GauHuman's functions take (tensors on the GPU)."""
+    """Numpy pose -> dict of cuda tensors in the format GauHuman expects."""
     import torch
     R = t1.rodrigues(np.asarray(Rh).reshape(3)).astype(np.float32)
     f = lambda x, s: torch.tensor(np.asarray(x, np.float32).reshape(s), device="cuda")  # noqa: E731
     return dict(poses=f(poses, (1, 72)), shapes=f(shapes, (1, 10)), R=f(R, (3, 3)), Th=f(Th, (1, 3)))
 
 
-# ======================================================================================= rig variants
+# ---------- rig variants ----------
 def load_task2_rig(cfg, gs):
     import torch
     path = os.path.join(cfg.task2_results, "rig.pt")
@@ -299,10 +299,10 @@ def load_task2_rig(cfg, gs):
 
 
 def smooth_weights(xyz, w, k):
-    """Neighbour-smoothed skinning weights: Gaussian-kernel average of w over the k nearest canonical
-    neighbours (the point itself included). Convex combination, so weights stay >= 0 and sum to 1."""
+    """Averages the weights over the k nearest neighbours (+ the point itself) with a gaussian kernel.
+    It's a convex combination so the result stays >= 0 and sums to 1 (renormalised anyway)."""
     import torch
-    nb = t2.neighbours(xyz, k + 1)                                      # (N, k+1), column 0 = itself
+    nb = t2.neighbours(xyz, k + 1)  # column 0 = the point itself
     d2 = ((xyz[nb] - xyz[:, None]) ** 2).sum(-1)
     sigma2 = d2[:, 1:].median().clamp_min(1e-12)
     a = torch.exp(-d2 / (2 * sigma2))
@@ -311,14 +311,14 @@ def smooth_weights(xyz, w, k):
 
 
 def variant_rig(base, gs, view, w, inverse):
-    """Rig with weights w whose canonical -> rest mapping uses LBS (as GauHuman / Task 2) or DQS.
-    With the DQS inverse every Gaussian is moved rigidly to the rest pose, so posing it back to the big
-    pose with DQS gives exactly the canonical Gaussians (and no volume change on the way)."""
+    """Makes a rig with weights w, canonical -> rest done with LBS (like GauHuman/Task 2) or with DQS.
+    With DQS both ways each gaussian moves rigidly to rest, and posing back to the big pose with DQS
+    gives exactly the canonical gaussians again (no volume change either way)."""
     import torch
     gm, _ = t2.gh()
     smpl = gs.SMPL_NEUTRAL
     xc = base["xyz_c"]
-    A_big = gm.get_transform_params_torch(smpl, view.big_pose_smpl_param)[0][0]          # (24,4,4)
+    A_big = gm.get_transform_params_torch(smpl, view.big_pose_smpl_param)[0][0]  # (24,4,4)
     rot_big = gm.batch_rodrigues(view.big_pose_smpl_param["poses"].view(-1, 3)).view(1, -1, 3, 3)
     if inverse == "lbs":
         M = (w @ A_big.reshape(24, 16)).reshape(-1, 4, 4)
@@ -335,7 +335,7 @@ def variant_rig(base, gs, view, w, inverse):
 
 
 def build_variants(cfg, gs, view, names=None):
-    """{name: (rig, spec)} for the requested variants, all from the Task 2 rig and the same Task 1 model."""
+    """Returns {name: (rig, spec)}, everything built from the same task 2 rig."""
     base = load_task2_rig(cfg, gs)
     w0 = base["w"][0]
     ws, sigma = smooth_weights(base["xyz_c"], w0, cfg.a.smooth_k)
@@ -352,9 +352,9 @@ def pose_variant(variant, gs, param):
     return t2.pose_rig(rig, gs, param, spec["method"], pose_correction=spec["pose_correction"])
 
 
-# ======================================================================================= metrics
+# ---------- metrics ----------
 def render_full(gs, pipe, view, posed, bg, bound=True):
-    """Image (3,H,W) and alpha (H,W). bound=True: outside the frame's 3D box set to background, as render.py."""
+    """Returns image (3,H,W) and alpha (H,W). bound=True does the same box masking as render.py."""
     import torch
     from gaussian_renderer import render
     out = render(view, gs, pipe, bg, transforms=posed["transforms"], translation=posed["translation"])
@@ -368,7 +368,7 @@ def render_full(gs, pipe, view, posed, bg, bound=True):
 
 
 def neighbour_edges(xyz, k):
-    """Edges between each canonical Gaussian and its k nearest neighbours (the evaluation graph)."""
+    """Edge list: each canonical gaussian to its k nearest neighbours. Drift is measured on these."""
     import torch
     nb = t2.neighbours(xyz, k + 1)[:, 1:]
     a = torch.arange(xyz.shape[0], device=xyz.device).repeat_interleave(k)
@@ -376,9 +376,11 @@ def neighbour_edges(xyz, k):
 
 
 def drift_metrics(posed, xyz_c, edges, zone):
-    """Neighbour drift: relative change of the canonical neighbour distances after posing.
-    drift = mean |l/l0 - 1|, p95 = its 95th percentile, tear = share of edges stretched > TEAR_RATIO,
-    zone = drift on edges inside the joint zones (Gaussians blending >= 2 bones)."""
+    """How much the neighbour distances change after posing (l0 = canonical length, l = posed length).
+        drift      = mean |l/l0 - 1|, drift_p95 = 95th percentile of it
+        tear       = fraction of edges stretched more than TEAR_RATIO
+        drift_zone = drift only on edges near joints (gaussians with >= 2 bones)
+    plus volume stats from det(L)."""
     import torch
     a, b = edges
     l0 = (xyz_c[a] - xyz_c[b]).norm(dim=-1).clamp_min(1e-6)
@@ -393,7 +395,7 @@ def drift_metrics(posed, xyz_c, edges, zone):
 
 
 def smpl_silhouette(cam, verts_world, faces):
-    """Filled silhouette (H,W) bool of the posed SMPL mesh in a camera (the body the motion asks for)."""
+    """Projects the posed SMPL mesh and fills its triangles -> silhouette mask (H,W)."""
     import cv2
     import torch
     px = t2.project(cam, torch.tensor(verts_world, dtype=torch.float32, device="cuda")).cpu().numpy()
@@ -403,9 +405,10 @@ def smpl_silhouette(cam, verts_world, faces):
 
 
 def silhouette_metrics(alpha, sil, tol):
-    """holes = share of the (slightly shrunk) SMPL silhouette the Gaussians leave uncovered (alpha < 0.5);
-    floaters = share of covered pixels far (> tol px) outside it (scattered / needle splats). SMPL has no
-    clothes or hair, so absolute values include that mismatch; compare variants with each other."""
+    """holes    = part of the (eroded) SMPL silhouette not covered by the gaussians (alpha < 0.5)
+    floaters = covered pixels more than tol px outside the silhouette
+    Careful: SMPL has no clothes/hair, so the absolute numbers don't mean much,
+    only use them to compare the variants with each other."""
     import cv2
     a = alpha.cpu().numpy() > 0.5
     inner = cv2.erode(sil.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
@@ -425,7 +428,7 @@ def to_uint8(img):
 
 
 def crop_box(cam, verts_list, margin=0.1):
-    """Pixel box (top, left, bottom, right) around the posed SMPL body over a whole clip, clamped to the image."""
+    """Crop box around the body over the whole clip (so the gif doesn't jump around)."""
     import torch
     px = np.concatenate([t2.project(cam, torch.tensor(v[::20], dtype=torch.float32, device="cuda")).cpu().numpy()
                          for v in verts_list])
@@ -454,14 +457,14 @@ def write_csv(rows, path):
 
 
 def mean_by(rows, keys, group):
-    """Means of `keys` over rows, grouped by the tuple of `group` fields."""
+    """Mean of `keys` per group (like a pandas groupby(...).mean())."""
     out = {}
     for r in rows:
         out.setdefault(tuple(r[g] for g in group), []).append(r)
     return {g: dict({k: float(np.nanmean([r[k] for r in rs])) for k in keys}, n=len(rs)) for g, rs in out.items()}
 
 
-# ======================================================================================= step: motions
+# ---------- step: motions ----------
 def step_motions(cfg):
     banner("STEP motions", f"Unseen motions for {cfg.subject}: ZJU held-out poses and AMASS clips")
     plt = plt_module()
@@ -557,7 +560,7 @@ def step_motions(cfg):
     return finish("STEP motions", ok, "go to --step rigs.")
 
 
-# ======================================================================================= step: rigs
+# ---------- step: rigs ----------
 def step_rigs(cfg):
     banner("STEP rigs", f"Build and check the rig variants of {cfg.subject}")
     import torch
@@ -610,7 +613,7 @@ def step_rigs(cfg):
     xr = base["x_rest"][0].cpu().numpy()
     fig, axs = plt.subplots(1, 3, figsize=(16, 4.8), constrained_layout=True)
     dets = {n: torch.det(variants[n][0]["R_T"][0]).cpu().numpy() for n in ("gauhuman", "dqs_c") if n in variants}
-    bins = np.linspace(0.95, max(1.05, max(float(d.max()) for d in dets.values())), 60)   # shared bins
+    bins = np.linspace(0.95, max(1.05, max(float(d.max()) for d in dets.values())), 60)  # same bins for both
     for name, d in dets.items():
         axs[0].hist(np.clip(d, bins[0], bins[-1]), bins=bins, alpha=0.6, color=COLOURS[name], label=VARIANTS[name][0], log=True)
     axs[0].set_xlabel("det of canonical -> rest (1 = volume kept)"); axs[0].legend(fontsize=8)
@@ -631,7 +634,7 @@ def step_rigs(cfg):
     return finish("STEP rigs", ok, "go to --step heldout.")
 
 
-# ======================================================================================= step: heldout
+# ---------- step: heldout ----------
 def step_heldout(cfg):
     banner("STEP heldout", f"Held-out poses (ground truth) and held-out views of {cfg.subject}, every variant")
     import torch
@@ -651,7 +654,7 @@ def step_heldout(cfg):
         bg = torch.zeros(3, device="cuda")
 
         sub("heldout.1 Our camera loader vs GauHuman's (frame 0, first test camera)")
-        mine = zju_cameras(cfg, dataset, [0], [0])[0]               # GauHuman's first test image: frame 0, camera 0
+        mine = zju_cameras(cfg, dataset, [0], [0])[0]  # frame 0 cam 0 = GauHuman's first test image
         ref = test[0]
         d_img = (mine.original_image - ref.original_image).abs().max().item()
         d_bnd = (mine.bound_mask - ref.bound_mask).abs().max().item()
@@ -679,7 +682,7 @@ def step_heldout(cfg):
 
         sub(f"heldout.2 Held-out poses: frames {held} x {n_cams} cameras")
         cams_np = []
-        for f in held:                                                  # one frame at a time keeps GPU memory low
+        for f in held:  # one frame at a time so not all images sit on the GPU together
             cams_np = zju_cameras(cfg, dataset, [f], list(range(n_cams)))
             evaluate(cams_np, "novel_pose")
             del cams_np
@@ -752,7 +755,7 @@ def step_heldout(cfg):
     return finish("STEP heldout", ok, "go to --step animate.")
 
 
-# ======================================================================================= step: animate
+# ---------- step: animate ----------
 def step_animate(cfg):
     banner("STEP animate", f"Drive {cfg.subject} with AMASS motions, every variant (no ground truth)")
     import imageio.v2 as imageio
@@ -806,7 +809,7 @@ def step_animate(cfg):
             for i in range(T):
                 v, _ = smpl(clip["poses"][i], np.asarray(clip["shapes"]).reshape(-1))
                 verts.append(v @ t1.rodrigues(clip["Rh"][i]).T + clip["Th"][i])
-            boxes = [crop_box(c, verts) for c in cams[:2]]               # the two cameras shown in figures
+            boxes = [crop_box(c, verts) for c in cams[:2]]  # only the 2 cameras used in the figures
             box = boxes[0]
             gif, worst = [], {}
             for i in range(T):
@@ -918,9 +921,9 @@ def step_animate(cfg):
     return finish("STEP animate", ok, "go to --step summary.")
 
 
-# ======================================================================================= step: summary
+# ---------- step: summary ----------
 def collect(root):
-    """One row per (subject, variant) with every number the report tables need."""
+    """One row per subject + variant with all the numbers for the report tables."""
     rows = []
     for d in sorted(glob.glob(os.path.join(root, "my_*"))):
         s = os.path.basename(d)
@@ -1006,7 +1009,7 @@ def step_summary(cfg):
     return finish("STEP summary", True, "paste summary.md into the report's Task 3 section.")
 
 
-# ======================================================================================= command line
+# ---------- command line ----------
 STEPS = {"motions": step_motions, "rigs": step_rigs, "heldout": step_heldout, "animate": step_animate,
          "summary": step_summary}
 

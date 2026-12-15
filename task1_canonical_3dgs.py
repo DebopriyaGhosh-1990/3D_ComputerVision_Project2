@@ -1,24 +1,23 @@
 """
-Task 1 - Canonical 3D Gaussian Splatting of a human from video (Problem Statement 2)
-=====================================================================================
+Task 1: canonical 3D Gaussian Splatting model of a person (Problem Statement 2)
 
-Trains a canonical 3DGS model G_i = {mu_i, Sigma_i, alpha_i, c_i} (at most 200k Gaussians) of ZJU-MoCap
-subject my_377 with the GauHuman baseline (Hu et al., CVPR 2024), evaluates it on held-out camera views,
-logs compute cost (peak VRAM, GPU-hours) and analyses the learned Gaussians.
+Trains GauHuman (Hu et al., CVPR 2024) on one ZJU-MoCap subject (my_377 by default) to get a
+canonical set of Gaussians (mean, covariance, opacity, colour; max 200k of them). Then it is tested on
+the cameras it never saw in training, and we log VRAM / GPU-hours and look at the learned Gaussians.
 
-Steps (each prints its inputs, outputs and PASS/FAIL checks, and saves a JSON in results/task1/<subject>/):
-    patch      apply small compatibility fixes to GauHuman + KNN fallback (run once, BEFORE building)
-    env        check Python packages, GPU, CUDA extensions; draw 3 test Gaussians
-    inspect    list the contents of my_377.tar.gz without unpacking it
-    extract    one pass: keep annots.npy, SMPL files and the split images / masks; skip everything else
-    data       check cameras, images, masks; project SMPL vertices into an image
-    smpl       check the SMPL model against the dataset; canonical pose figure
-    train      train GauHuman (canonical Gaussians + LBS), record VRAM / time / #Gaussians, plot training curves
-    eval       PSNR / SSIM / LPIPS on 22 unseen cameras, per-image re-check, FPS with GPU sync
-    canonical  statistics of the learned Gaussians, viewable .ply exports, 360-degree turntable
-    summary    results table over all finished subjects, compared with the GauHuman paper
+Steps (pick one with --step, outputs go to results/task1/<subject>/):
+    patch      small fixes so GauHuman builds + KNN fallback. run once, before building the CUDA parts
+    env        check packages, GPU and the CUDA extensions, render 3 test gaussians
+    inspect    list what is inside my_377.tar.gz (does not unpack)
+    extract    unpack only what GauHuman actually reads (annots, smpl, images/masks of the splits)
+    data       check cameras, images, masks and project the SMPL vertices into an image
+    smpl       check the SMPL model against the dataset, plot the canonical pose
+    train      train GauHuman, note VRAM / time / number of gaussians, plot the curves
+    eval       PSNR / SSIM / LPIPS on the 22 test cameras, my own re-check, FPS
+    canonical  stats of the learned gaussians, .ply exports, turntable gif
+    summary    table of all finished subjects next to the GauHuman paper numbers
 
-Usage (from the folder that contains this file and the GauHuman clone):
+Usage (run from the folder with this file and the GauHuman clone):
     python task1_canonical_3dgs.py --step patch
     python task1_canonical_3dgs.py --step env
     python task1_canonical_3dgs.py --step inspect --archive /path/to/my_377.tar.gz
@@ -32,10 +31,10 @@ Usage (from the folder that contains this file and the GauHuman clone):
     python task1_canonical_3dgs.py --step all --archive /path/to/my_377.tar.gz
 In a notebook:  from task1_canonical_3dgs import *;  cfg = Config(subject="my_377");  step_data(cfg)
 
-Protocol (identical to GauHuman's dataset reader):
-    train : camera 4 only, frames 0..495 every 5th (100 images), 1200 iterations, images at half resolution
-    test  : the other 22 cameras, frames 0..480 every 30th (374 images)  -> novel VIEWS
-    novel : all 23 cameras, frames 500.. every 30th, extracted now and kept for Task 3 (novel POSES)
+Data split (same as in GauHuman's dataset reader):
+    train : only camera 4, frames 0-495 every 5th = 100 images, 1200 iters, half resolution
+    test  : the other 22 cameras, frames 0-480 every 30th = 374 images (new views)
+    novel : all 23 cameras, frame 500 onwards every 30th. not used here, kept for Task 3 (new poses)
 """
 import argparse
 import csv
@@ -57,32 +56,33 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-# ======================================================================================= constants
-EXP_SUFFIX = "_100_pose_correction_lbs_offset_split_clone_merge_prune"   # GauHuman's experiment name
-MAX_GAUSSIANS = 200_000                                                 # Task 1 limit
+# ---------- constants ----------
+EXP_SUFFIX = "_100_pose_correction_lbs_offset_split_clone_merge_prune"  # same exp name GauHuman uses
+MAX_GAUSSIANS = 200_000  # limit given in the task
 TRAIN_VIEW = 4
 TRAIN_FRAMES = dict(start=0, interval=5, num=100)
 TEST_FRAMES = dict(start=0, interval=30, num=17)
 NOVEL_POSE_START, NOVEL_POSE_STEP = 500, 30
 ALL_SUBJECTS = ["my_377", "my_386", "my_387", "my_392", "my_393", "my_394"]
-PAPER_GAUHUMAN = dict(psnr=31.34, ssim=0.9647, lpips_x1000=30.51,       # GauHuman paper, Table 6
-                      num_gaussians=11800, train_minutes=1, fps=189)    # (6-subject ZJU-MoCap average)
+# numbers from the GauHuman paper, Table 6 (avg over 6 ZJU-MoCap subjects)
+PAPER_GAUHUMAN = dict(psnr=31.34, ssim=0.9647, lpips_x1000=30.51,
+                      num_gaussians=11800, train_minutes=1, fps=189)
 SH_C0 = 0.28209479177387814
 IMG_EXT = (".jpg", ".jpeg", ".png")
 
 
-# ======================================================================================= config
+# ---------- config ----------
 @dataclass
 class Config:
     subject: str = "my_377"
     gauhuman: str = os.path.join(HERE, "GauHuman")
     results: str = os.path.join(HERE, "results", "task1")
     iterations: int = 1200
-    eval_every: int = 200            # train: also evaluate test/train PSNR every N iterations (0 = only at the end)
+    eval_every: int = 200  # check PSNR every N iters while training, 0 = only at the end
     archive: str = ""
-    fps_repeats: int = 3             # eval: passes over the test views when timing
-    turntable_views: int = 24        # canonical: views in the 360-degree render
-    no_render: bool = False          # canonical: skip the GPU turntable
+    fps_repeats: int = 3  # how many times to loop over the test views for FPS
+    turntable_views: int = 24
+    no_render: bool = False  # skip the turntable in --step canonical
     paths: dict = field(default_factory=dict, init=False)
 
     def __post_init__(self):
@@ -92,7 +92,7 @@ class Config:
         os.makedirs(res, exist_ok=True)
         self.paths = dict(
             gauhuman=gh,
-            data_rel=f"data/zju_mocap_refine/{self.subject}",   # GauHuman needs 'zju_mocap_refine' in the path
+            data_rel=f"data/zju_mocap_refine/{self.subject}",  # path must contain 'zju_mocap_refine' or GauHuman won't pick the right reader
             data=os.path.join(gh, "data", "zju_mocap_refine", self.subject),
             smpl=os.path.join(gh, "assets", "SMPL_NEUTRAL.pkl"),
             exp=exp,
@@ -103,7 +103,7 @@ class Config:
         )
 
 
-# ======================================================================================= printing helpers
+# ---------- printing helpers ----------
 def banner(step, title):
     print(f"\n{'=' * 78}\n{step}: {title}\n{'=' * 78}", flush=True)
 
@@ -138,7 +138,7 @@ def finish(step, ok, next_hint):
 
 
 class Tee:
-    """Copy stdout into a log file (used to parse the metrics GauHuman prints)."""
+    """Prints to screen and to a log file at the same time, so I can grep GauHuman's metrics later."""
     def __init__(self, path):
         self.file, self.stdout = open(path, "w"), sys.stdout
 
@@ -163,8 +163,8 @@ def first_number(text):
 
 
 def parse_eval_lines(log_text):
-    """Parse GauHuman lines such as
-    '[ITER 1200] Evaluating test #374: L1 tensor(0.01..) PSNR tensor(31.2..) SSIM tensor(..) LPIPS tensor(..)'."""
+    """Pulls the numbers out of GauHuman's eval lines, they look like this:
+    [ITER 1200] Evaluating test #374: L1 tensor(0.01..) PSNR tensor(31.2..) SSIM tensor(..) LPIPS tensor(..)"""
     out, pat = {}, re.compile(r"\[ITER (\d+)\] Evaluating (\w+) #(\d+):(.*)")
     for line in log_text.splitlines():
         m = pat.search(line)
@@ -180,7 +180,7 @@ def parse_eval_lines(log_text):
 
 
 def parse_eval_history(log_text):
-    """All '[ITER n] Evaluating <split> ...' lines in order: [{'iteration', 'split', 'psnr', ...}, ...]."""
+    """Same as above but keeps every eval line in order (for the PSNR vs iteration plot)."""
     hist = []
     for line in log_text.splitlines():
         parsed = parse_eval_lines(line)
@@ -190,7 +190,7 @@ def parse_eval_history(log_text):
 
 
 def run_gauhuman_script(cfg, script, argv, log_path):
-    """Run one of GauHuman's own scripts (train.py / render.py) in this process, logging its output."""
+    """Runs GauHuman's train.py / render.py inside this process and saves what it prints."""
     enter_gauhuman(cfg)
     tee = Tee(log_path)
     old_stdout, old_argv = sys.stdout, sys.argv
@@ -198,14 +198,14 @@ def run_gauhuman_script(cfg, script, argv, log_path):
     try:
         runpy.run_path(script, run_name="__main__")
     finally:
-        sys.stdout, sys.argv = old_stdout, old_argv      # train.py replaces sys.stdout (safe_state)
+        sys.stdout, sys.argv = old_stdout, old_argv  # put stdout back, train.py changes it in safe_state()
         tee.close()
     with open(log_path) as f:
         return f.read()
 
 
 def enter_gauhuman(cfg):
-    """GauHuman uses paths relative to its own folder, so its code must run from there."""
+    """GauHuman uses relative paths everywhere, so cd into its folder first."""
     gh = cfg.paths["gauhuman"]
     os.chdir(gh)
     if gh not in sys.path:
@@ -213,7 +213,7 @@ def enter_gauhuman(cfg):
 
 
 def gauhuman_model_args(cfg):
-    """Build GauHuman's (dataset, pipeline) parameter objects for loading a trained model."""
+    """Fakes the command line args GauHuman expects, to get its dataset / pipeline params."""
     from argparse import ArgumentParser
     enter_gauhuman(cfg)
     from arguments import ModelParams, PipelineParams
@@ -226,7 +226,7 @@ def gauhuman_model_args(cfg):
 
 
 def load_trained_scene(cfg):
-    """Load the trained Gaussians + MLPs and the dataset cameras (no shuffling)."""
+    """Trained gaussians + MLPs + cameras. shuffle=False so the camera order stays the same."""
     dataset, pipe = gauhuman_model_args(cfg)
     from scene import Scene, GaussianModel
     gs = GaussianModel(dataset.sh_degree, dataset.smpl_type, dataset.motion_offset_flag, dataset.actor_gender)
@@ -234,18 +234,18 @@ def load_trained_scene(cfg):
     return scene, gs, pipe
 
 
-# ======================================================================================= data helpers
+# ---------- data helpers ----------
 def frame_indices(n_frames, start, interval, num):
     return list(range(start, min(start + num * interval, n_frames), interval))
 
 
 def split_image_lists(annots):
-    """GauHuman's train/test lists plus our novel-pose list: [(frame, camera, relative_image_path), ...]."""
+    """Lists of (frame, camera, image path) for train / test (same as GauHuman) and the novel poses."""
     ims = [[p.replace("\\", "/") for p in d["ims"]] for d in annots["ims"]]
     n_frames, n_cams = len(ims), len(ims[0])
     train = [(f, TRAIN_VIEW, ims[f][TRAIN_VIEW]) for f in frame_indices(n_frames, **TRAIN_FRAMES)]
     test = [(f, v, ims[f][v]) for f in frame_indices(n_frames, **TEST_FRAMES)
-            for v in range(n_cams) if v != TRAIN_VIEW]             # same order as GauHuman's test set
+            for v in range(n_cams) if v != TRAIN_VIEW]  # keep GauHuman's order, eval relies on it
     novel = [(f, v, ims[f][v]) for f in range(NOVEL_POSE_START, n_frames, NOVEL_POSE_STEP) for v in range(n_cams)]
     return ims, train, test, novel
 
@@ -259,7 +259,7 @@ def load_annots(cfg):
 
 
 def read_smpl_pickle(path):
-    """Same loader as GauHuman (latin1 pickle), without importing its GPU code."""
+    """SMPL pkl is an old python2 pickle, needs latin1 (same way GauHuman loads it)."""
     with open(path, "rb") as f:
         u = pickle._Unpickler(f)
         u.encoding = "latin1"
@@ -267,14 +267,15 @@ def read_smpl_pickle(path):
 
 
 def smpl_numpy_model(cfg):
-    """GauHuman's numpy SMPL (CPU). It always reads assets/SMPL_NEUTRAL.pkl relative to GauHuman/."""
+    """GauHuman's numpy SMPL, runs on cpu. Loads assets/SMPL_NEUTRAL.pkl (relative path!)."""
     enter_gauhuman(cfg)
     from smpl.smpl_numpy import SMPL
     return SMPL(sex="neutral", model_dir="assets")
 
 
 def big_pose():
-    """GauHuman's canonical 'big pose' (dataset_readers.py): hips +-45 deg (legs apart), ankles -+30 deg (feet flat), arms as in the T-pose."""
+    """The "big pose" GauHuman uses as canonical space (see dataset_readers.py).
+    Legs spread 45 deg each side, ankles turned back 30 deg so the feet stay flat, arms like the T-pose."""
     poses = np.zeros(72, dtype=np.float32)
     poses[5], poses[8] = np.deg2rad(45), np.deg2rad(-45)
     poses[23], poses[26] = np.deg2rad(-30), np.deg2rad(30)
@@ -293,11 +294,11 @@ def plt_module():
     return plt
 
 
-# ======================================================================================= KNN fallback
-# GauHuman does `from knn_cuda import KNN` (github.com/unlimblue/KNN_CUDA), but KNN_CUDA's prebuilt wheel link
-# now returns 404. GauHuman only needs exact nearest neighbours (k=1: Gaussian -> nearest SMPL vertex for skinning
-# weights and 5 cm pruning; k=2: nearest neighbour for densification), so an exact brute-force PyTorch search
-# returns the same neighbours. --step patch writes it as GauHuman/knn_cuda.py when KNN_CUDA is not installed.
+# ---------- KNN fallback ----------
+# GauHuman imports KNN from knn_cuda (github.com/unlimblue/KNN_CUDA) but the wheel link for it is dead (404).
+# It only uses plain nearest neighbour search (k=1 for gaussian -> closest SMPL vertex, k=2 in densification),
+# so a brute force torch version gives the same answer. --step patch drops this in as GauHuman/knn_cuda.py
+# if the real package is not installed.
 KNN_FALLBACK_SOURCE = '''"""Pure-PyTorch drop-in for KNN_CUDA's KNN (written by task1_canonical_3dgs.py --step patch, v3).
 Exact k-nearest-neighbour search; returns (Euclidean distances, int64 indices) like KNN_CUDA.
 Step 1: a fast float32 search (|q|^2 + |r|^2 - 2 q.r with one matrix multiply) keeps k+4 candidates per query.
@@ -341,7 +342,7 @@ class KNN(torch.nn.Module):
 
 
 def installed_knn_cuda_works():
-    """True if a real (compiled) KNN_CUDA package imports, ignoring any fallback file inside GauHuman/."""
+    """Is the real compiled KNN_CUDA installed? Runs from ~ so it doesn't find our fallback file."""
     code = "import knn_cuda, os, sys; sys.exit(0 if 'GauHuman' not in os.path.dirname(knn_cuda.__file__) else 1)"
     try:
         return subprocess.run([sys.executable, "-c", code], cwd=os.path.expanduser("~"),
@@ -350,14 +351,14 @@ def installed_knn_cuda_works():
         return False
 
 
-# ======================================================================================= step: patch
+# ---------- step: patch ----------
 def step_patch(cfg):
-    """Idempotent compatibility fixes to GauHuman. Run BEFORE building its CUDA extensions.
-    1) simple-knn uses FLT_MAX without <cfloat>        -> build error with some compilers
-    2) the rasterizer uses uint32_t without <cstdint>   -> build error with GCC >= 13
-    3) dataset_readers.py builds PIL images from int8 arrays; Pillow >= 11 (Kaggle/Colab) rejects them.
-       uint8 gives identical pixel values (0..255).
-    4) if KNN_CUDA is not installed (its wheel link is dead), write the exact PyTorch fallback GauHuman/knn_cuda.py."""
+    """Fixes I needed to get GauHuman to build/run. Safe to run again. Do it before building the CUDA extensions.
+     - simple-knn uses FLT_MAX but doesn't include <cfloat> (build fails on some compilers)
+     - rasterizer uses uint32_t without <cstdint> (fails with gcc 13+)
+     - dataset_readers.py makes PIL images from int8 arrays, newer Pillow (11+, on Colab/Kaggle) refuses.
+       uint8 gives the same pixel values anyway
+     - write the torch KNN fallback if KNN_CUDA isn't there"""
     banner("STEP patch", "Compatibility fixes to GauHuman")
     gh = cfg.paths["gauhuman"]
     ok = check("GauHuman folder exists", os.path.isdir(gh), gh)
@@ -403,7 +404,7 @@ def step_patch(cfg):
     return finish("STEP patch", ok, "now build the CUDA extensions (see setup instructions), then --step env.")
 
 
-# ======================================================================================= step: env
+# ---------- step: env ----------
 def step_env(cfg):
     banner("STEP env", "Environment and GPU check")
     import importlib
@@ -445,7 +446,7 @@ def step_env(cfg):
 
     sub("env.4 GauHuman CUDA extensions")
     if cfg.paths["gauhuman"] not in sys.path:
-        sys.path.insert(0, cfg.paths["gauhuman"])          # so GauHuman/knn_cuda.py (fallback) is found, as in training
+        sys.path.insert(0, cfg.paths["gauhuman"])  # so the fallback knn_cuda.py gets found like during training
     for mod in ["diff_gaussian_rasterization", "simple_knn._C", "knn_cuda"]:
         try:
             importlib.import_module(mod)
@@ -474,8 +475,9 @@ def step_env(cfg):
         from diff_gaussian_rasterization import GaussianRasterizationSettings, GaussianRasterizer
         fov = math.radians(60)
         t = math.tan(fov / 2)
-        view = torch.eye(4, device="cuda")                       # camera at origin looking down +z
-        proj = torch.zeros(4, 4, device="cuda")                  # OpenGL-style projection (as in 3DGS)
+        # camera at the origin looking along +z, projection matrix built the same way as in 3DGS
+        view = torch.eye(4, device="cuda")
+        proj = torch.zeros(4, 4, device="cuda")
         zn, zf = 0.01, 100.0
         proj[0, 0], proj[1, 1], proj[3, 2] = 1 / t, 1 / t, 1.0
         proj[2, 2], proj[2, 3] = zf / (zf - zn), -(zf * zn) / (zf - zn)
@@ -505,7 +507,7 @@ def step_env(cfg):
     return finish("STEP env", ok, "go to --step inspect.")
 
 
-# ======================================================================================= step: inspect
+# ---------- step: inspect ----------
 def step_inspect(cfg):
     banner("STEP inspect", f"Contents of {os.path.basename(cfg.archive)} (streamed, not unpacked)")
     from collections import defaultdict
@@ -548,12 +550,13 @@ def step_inspect(cfg):
     return finish("STEP inspect", ok, "go to --step extract.")
 
 
-# ======================================================================================= step: extract
+# ---------- step: extract ----------
 def step_extract(cfg):
-    """One streamed pass over the archive, keeping only what GauHuman's ZJU-MoCap reader opens:
-    annots.npy, smpl_params/<frame>.npy, smpl_vertices/<frame>.npy, and the images + masks of the
-    train / test / novel-pose splits. Everything else (normal/, lbs/, smpl_lbs/, easymocap/, schp/, colmap/, ...)
-    is skipped. Images met before annots.npy are written provisionally and pruned once the splits are known."""
+    """The full archive is huge and GauHuman never opens most of it. Go through it once and keep only
+    annots.npy, smpl_params/, smpl_vertices/ and the images + masks needed for train / test / novel.
+    (normal/, lbs/, easymocap/, schp/ etc. are skipped)
+    Catch: which images we need is only known after reading annots.npy, and it's not always first in
+    the tar. So images before it get written anyway and are deleted afterwards if not needed."""
     banner("STEP extract", f"Extract the GauHuman subset of {cfg.subject}")
     if not cfg.archive or not os.path.isfile(cfg.archive):
         return check("archive given with --archive", False, cfg.archive or "missing")
@@ -584,7 +587,7 @@ def step_extract(cfg):
             scanned += 1
             if scanned % 20000 == 0:
                 print(f"   ... {scanned} files scanned, {written} written, {time.time() - t0:.0f} s", flush=True)
-            if prefix is None:                                   # e.g. 'my_377/' (top folder inside the archive)
+            if prefix is None:  # top folder in the tar, e.g. 'my_377/'
                 parts = m.name.split("/")
                 prefix = parts[0] + "/" if len(parts) > 1 else ""
             rel = m.name[len(prefix):] if m.name.startswith(prefix) else m.name
@@ -606,7 +609,7 @@ def step_extract(cfg):
                 write(m, rel)
                 written += 1
             elif top in ("images", "mask"):
-                if keep is None:                                  # splits not known yet: keep for now
+                if keep is None:  # haven't seen annots.npy yet, keep it for now
                     write(m, rel)
                     provisional.append(rel)
                     written += 1
@@ -644,7 +647,7 @@ def step_extract(cfg):
     return finish("STEP extract", ok, "go to --step data.")
 
 
-# ======================================================================================= step: data
+# ---------- step: data ----------
 def step_data(cfg):
     banner("STEP data", f"Cameras, images, masks and SMPL fits of {cfg.subject}")
     import cv2
@@ -697,8 +700,8 @@ def step_data(cfg):
     inside = (px[:, 0] >= 0) & (px[:, 0] < W) & (px[:, 1] >= 0) & (px[:, 1] < H)
     pxi = px[inside].astype(int)
     on_mask = float(fg[pxi[:, 1], pxi[:, 0]].mean()) if len(pxi) else 0.0
-    # outline vertices often land 1-2 px outside a tight mask, so also count vertices within a small margin
-    tol = max(3, round(0.01 * max(H, W)))                                  # 1% of the image size (10 px at 1024)
+    # vertices on the outline often fall 1-2 px outside the mask, so allow a small margin too
+    tol = max(3, round(0.01 * max(H, W)))  # ~1% of image size, 10 px for 1024
     fg_tol = cv2.dilate(fg.astype(np.uint8), np.ones((2 * tol + 1, 2 * tol + 1), np.uint8)) > 0
     on_tol = float(fg_tol[pxi[:, 1], pxi[:, 0]].mean()) if len(pxi) else 0.0
     show("vertices inside image / on mask", f"{inside.mean() * 100:.1f}% / {on_mask * 100:.1f}% "
@@ -731,7 +734,7 @@ def step_data(cfg):
     return finish("STEP data", ok, "open fig_data_sample.png to confirm, then --step smpl.")
 
 
-# ======================================================================================= step: smpl
+# ---------- step: smpl ----------
 JOINTS = ["pelvis", "L_hip", "R_hip", "spine1", "L_knee", "R_knee", "spine2", "L_ankle", "R_ankle", "spine3",
           "L_foot", "R_foot", "neck", "L_collar", "R_collar", "head", "L_shoulder", "R_shoulder", "L_elbow",
           "R_elbow", "L_wrist", "R_wrist", "L_hand", "R_hand"]
@@ -757,7 +760,7 @@ def step_smpl(cfg):
     smpl = smpl_numpy_model(cfg)
     sp = np.load(os.path.join(cfg.paths["data"], "smpl_params", "0.npy"), allow_pickle=True).item()
     v_local, _ = smpl(np.asarray(sp["poses"], np.float32).reshape(72), np.asarray(sp["shapes"], np.float32).reshape(10))
-    v_world = v_local @ rodrigues(sp["Rh"]).T + np.asarray(sp["Th"]).reshape(1, 3)   # EasyMocap convention
+    v_world = v_local @ rodrigues(sp["Rh"]).T + np.asarray(sp["Th"]).reshape(1, 3)  # Rh/Th like in EasyMocap
     err = np.linalg.norm(v_world - np.load(os.path.join(cfg.paths["data"], "smpl_vertices", "0.npy")), axis=1) * 1000
     show("vertex error", f"mean {err.mean():.2f} mm, max {err.max():.2f} mm")
     ok &= check("SMPL model matches the dataset (mean < 10 mm)", err.mean() < 10,
@@ -785,11 +788,11 @@ def step_smpl(cfg):
     return finish("STEP smpl", ok, "go to --step train.")
 
 
-# ======================================================================================= step: train
+# ---------- step: train ----------
 class GpuMonitor(threading.Thread):
-    """Polls nvidia-smi every 0.5 s.
-    peak_mb       : peak GPU memory used by THIS process (--query-compute-apps, matched by PID) - what we report
-    peak_total_mb : peak memory used on the whole GPU by all programs (other users included) - context only"""
+    """Background thread, asks nvidia-smi every 0.5s how much memory is used.
+    peak_mb = only our process (matched by pid), this is the number for the report.
+    peak_total_mb = whole GPU incl. other people's jobs (GPU is shared), just for reference."""
     def __init__(self):
         super().__init__(daemon=True)
         self.pid = os.getpid()
@@ -819,12 +822,12 @@ class GpuMonitor(threading.Thread):
 
 
 def densify_iterations(iterations, start=400, interval=100, until=1000):
-    """Iterations at which GauHuman densifies/prunes (train.py with its default OptimizationParams)."""
+    """Iterations where GauHuman does densify/prune (with its default OptimizationParams)."""
     return [it for it in range(1, iterations + 1) if start < it < until and it % interval == 0]
 
 
 def read_tensorboard_scalars(model_dir, tags):
-    """Read scalar curves from the newest TensorBoard event file GauHuman wrote in model_dir."""
+    """Loss curves from the latest tensorboard file GauHuman wrote."""
     files = sorted(glob.glob(os.path.join(model_dir, "events.out.tfevents.*")), key=os.path.getmtime)
     if not files:
         return {}
@@ -841,12 +844,13 @@ def read_tensorboard_scalars(model_dir, tags):
 
 
 def plot_training_curves(cfg, log_text, n_final):
-    """fig_training_curves.png: (a) loss per iteration, (b) number of Gaussians, (c) PSNR during training."""
+    """Makes fig_training_curves.png: loss, number of gaussians and PSNR over training."""
     plt = plt_module()
     res = cfg.paths["results"]
     curves = read_tensorboard_scalars(cfg.paths["model"], ["train_loss_patches/total_loss", "train_loss_patches/l1_loss"])
 
-    # number of Gaussians: initial count, then GauHuman's 'total points num: N prune num: P' at each densification
+    # gaussian count isn't logged directly, rebuild it from the log:
+    # start count + "total points num: N prune num: P" printed at every densify step
     init = [int(x) for x in re.findall(r"Number of points at initialisation\s*:\s*(\d+)", log_text)]
     after = [int(n) - int(p) for n, p in re.findall(r"total points num:\s*(\d+)\s+prune num:\s*(\d+)", log_text)]
     d_its = densify_iterations(cfg.iterations)[: len(after)]
@@ -902,7 +906,7 @@ def step_train(cfg):
     banner("STEP train", f"Train canonical 3DGS (GauHuman) on {cfg.subject}")
     P = cfg.paths
     test_its = sorted(set(range(cfg.eval_every, cfg.iterations, cfg.eval_every) if cfg.eval_every > 0 else [])
-                      | {cfg.iterations})            # the last iteration is always evaluated (render.py needs it)
+                      | {cfg.iterations})  # always eval the last iter, render.py needs it
     argv = ["-s", P["data_rel"], "--eval", "--exp_name", P["exp"], "--motion_offset_flag",
             "--smpl_type", "smpl", "--actor_gender", "neutral", "--iterations", str(cfg.iterations),
             "--test_iterations", *map(str, test_its), "--save_iterations", str(cfg.iterations)]
@@ -971,7 +975,7 @@ def step_train(cfg):
     return finish("STEP train", ok, "go to --step eval.")
 
 
-# ======================================================================================= step: eval
+# ---------- step: eval ----------
 def step_eval(cfg):
     banner("STEP eval", f"Held-out views of {cfg.subject}: quality and speed")
     import torch
@@ -1008,14 +1012,16 @@ def step_eval(cfg):
     with torch.no_grad():
         for i, (rp, gp) in enumerate(zip(renders, gts)):
             r, g = load(rp), load(gp)
-            rt = torch.from_numpy(r).permute(2, 0, 1).cuda()          # (3,H,W) in [0,1], as render.py feeds
+            rt = torch.from_numpy(r).permute(2, 0, 1).cuda()  # 3xHxW, 0..1 like in render.py
             gt = torch.from_numpy(g).permute(2, 0, 1).cuda()
-            ys, xs = np.where(g.sum(-1) > 0)                          # GT background is black
+            ys, xs = np.where(g.sum(-1) > 0)  # background is black in GT -> bbox of the person
             sl = (slice(None), slice(ys.min(), ys.max() + 1), slice(xs.min(), xs.max() + 1))
             rows.append(dict(index=i, frame=test_frames[i // len(test_cams)], camera=test_cams[i % len(test_cams)],
                              psnr=gh_psnr(rt, gt).mean().item(), ssim=gh_ssim(rt, gt).item(),
-                             lpips=lp(rt, gt).item(),                        # GauHuman's way ([0,1] input)
-                             lpips_norm=lp(rt * 2 - 1, gt * 2 - 1).item(),   # lpips' documented [-1,1] input
+                             # GauHuman feeds lpips 0..1 images, but lpips expects -1..1.
+                             # keep GauHuman's version for comparing with the paper, store the other one too
+                             lpips=lp(rt, gt).item(),
+                             lpips_norm=lp(rt * 2 - 1, gt * 2 - 1).item(),
                              psnr_bbox=gh_psnr(rt[sl], gt[sl]).mean().item(), ssim_bbox=gh_ssim(rt[sl], gt[sl]).item(),
                              lpips_bbox=lp(rt[sl], gt[sl]).item()))
     with open(os.path.join(res, "per_image_metrics.csv"), "w", newline="") as f:
@@ -1080,7 +1086,7 @@ def step_eval(cfg):
     return finish("STEP eval", ok, "go to --step canonical.")
 
 
-# ======================================================================================= step: canonical
+# ---------- step: canonical ----------
 def read_3dgs_ply(path):
     from plyfile import PlyData
     v = PlyData.read(path).elements[0]
@@ -1092,10 +1098,10 @@ def read_3dgs_ply(path):
 
 
 def render_turntable(cfg):
-    """Spin the canonical Gaussians (big pose) about the body's vertical axis.
-    Canonical space = SMPL local space; place it with frame 0's global rotation R_h and offset Th:
-        x_world = R_h (R_y(t) (x - c) + c) + Th  ->  A = R_h R_y,  b = R_h (c - R_y c) + Th
-    GauHuman's renderer applies A to the means and Sigma' = A Sigma A^T to the covariances."""
+    """Rotates the canonical gaussians around the vertical axis and renders each angle (360 gif).
+    Canonical space is SMPL's local space, so put it in the world with frame 0's Rh and Th:
+        x_world = R_h (R_y(t) (x - c) + c) + Th   i.e.  A = R_h R_y,  b = R_h (c - R_y c) + Th
+    GauHuman's render() takes A and b directly (it also rotates the covariances with A)."""
     import imageio.v2 as imageio
     import torch
     plt = plt_module()
@@ -1192,7 +1198,7 @@ def step_canonical(cfg):
     return finish("STEP canonical", ok, "go to --step summary.")
 
 
-# ======================================================================================= step: summary
+# ---------- step: summary ----------
 def step_summary(cfg):
     banner("STEP summary", "Results over all finished subjects")
     root = os.path.abspath(cfg.results)
@@ -1216,7 +1222,7 @@ def step_summary(cfg):
         return check("at least one finished subject", False)
     keys = [k for k in rows[0] if k not in ("subject", "gpu")]
     mean = {"subject": f"mean ({len(rows)})", "gpu": rows[0]["gpu"], **{k: float(np.mean([r[k] for r in rows])) for k in keys}}
-    mean["gpu_hours"] = float(np.sum([r["gpu_hours"] for r in rows]))   # total
+    mean["gpu_hours"] = float(np.sum([r["gpu_hours"] for r in rows]))  # for gpu hours the total makes more sense
 
     sub("summary.1 Per subject")
     print(f"   {'subject':<10} {'PSNR':>6} {'SSIM':>7} {'LPIPS*':>7} {'#Gauss':>8} {'min':>6} {'VRAM':>6} {'FPS':>6}")
@@ -1253,7 +1259,7 @@ def step_summary(cfg):
     return finish("STEP summary", True, "paste summary.md into the report's Baseline section.")
 
 
-# ======================================================================================= command line
+# ---------- command line ----------
 STEPS = {"patch": step_patch, "env": step_env, "inspect": step_inspect, "extract": step_extract,
          "data": step_data, "smpl": step_smpl, "train": step_train, "eval": step_eval,
          "canonical": step_canonical, "summary": step_summary}
@@ -1279,7 +1285,7 @@ def main():
                  turntable_views=a.turntable_views, no_render=a.no_render)
     order = list(STEPS) if a.step == "all" else [a.step]
     if a.step == "all" and not cfg.archive:
-        order = [s for s in order if s not in ("inspect", "extract")]      # data already extracted
+        order = [s for s in order if s not in ("inspect", "extract")]  # no archive -> assume data is already there
     for name in order:
         if not STEPS[name](cfg):
             sys.exit(f"\nStopped at step '{name}'.")
